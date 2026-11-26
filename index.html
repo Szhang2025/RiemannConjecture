@@ -3,122 +3,132 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>ζ(½ + it) — The Spiral of Zeros</title>
+<title>ζ(s) — Off the Critical Line</title>
 <style>
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#04050a;overflow:hidden;
+  html,body{margin:0;height:100%;background:#0a1424;overflow:hidden;
     font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     -webkit-font-smoothing:antialiased}
   canvas{display:block;position:absolute;inset:0}
 
-  .hud{position:absolute;top:26px;left:30px;pointer-events:none;max-width:330px}
+  .hud{position:absolute;top:26px;left:30px;pointer-events:none;max-width:340px}
   .hud h1{margin:0;font-size:13px;font-weight:600;letter-spacing:.22em;
-    text-transform:uppercase;color:#6fd3ff}
-  .hud p{margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#68799c}
+    text-transform:uppercase;color:#6fd3ff;text-shadow:0 1px 4px rgba(0,0,0,0.6)}
+  .hud p{margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#8293b3;
+    text-shadow:0 1px 3px rgba(0,0,0,0.5)}
   .hud b{color:#ff6f9c;font-weight:600}
+  .hud .sigma-note{color:#d4a558;font-weight:500}
 
   .stats{position:absolute;top:26px;right:138px;text-align:right;
-    color:#cfe3ff;font-size:12.5px;line-height:1.75;
-    font-variant-numeric:tabular-nums}
+    color:#d4e5ff;font-size:12.5px;line-height:1.75;
+    font-variant-numeric:tabular-nums;
+    text-shadow:0 1px 3px rgba(0,0,0,0.5)}
   .stats .big{font-size:24px;font-weight:600;color:#7fd7ff;letter-spacing:.02em;
     margin-bottom:4px}
   .stats b{color:#ff6f9c;font-weight:600}
-  .stats .dim{color:#5a6a8c}
+  .stats .dim{color:#7488a8}
+  .stats .sig-row{color:#d4a558}
+  .stats .sig-row b{color:#ffc46b}
 
   .controls{position:absolute;left:0;right:110px;bottom:28px;display:flex;
-    justify-content:center;align-items:center;gap:16px;pointer-events:none}
+    justify-content:center;align-items:center;gap:14px;pointer-events:none;
+    flex-wrap:wrap;padding:0 20px}
   .controls>*{pointer-events:auto}
-  button{background:#0f1c33;border:1px solid #22406b;color:#8fd4ff;padding:9px 20px;
+  button{background:#152644;border:1px solid #2a4c7a;color:#8fd4ff;padding:9px 20px;
     border-radius:999px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
     cursor:pointer;font-weight:600;transition:.18s}
-  button:hover{background:#173055;border-color:#3a6ea5;color:#e2f4ff}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:170px;height:3px;
-    background:#17263f;border-radius:3px;outline:none;cursor:pointer}
+  button:hover{background:#1e3760;border-color:#4278b0;color:#e2f4ff}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:140px;height:3px;
+    background:#20345a;border-radius:3px;outline:none;cursor:pointer}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;
     border-radius:50%;background:#7fd7ff;box-shadow:0 0 10px #7fd7ff;cursor:pointer}
   input[type=range]::-moz-range-thumb{width:13px;height:13px;border:none;border-radius:50%;
     background:#7fd7ff;box-shadow:0 0 10px #7fd7ff;cursor:pointer}
-  .lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#4d5f80}
+  input#sigmaSlider::-webkit-slider-thumb{background:#ffb84d;box-shadow:0 0 10px #ffb84d}
+  input#sigmaSlider::-moz-range-thumb{background:#ffb84d;box-shadow:0 0 10px #ffb84d}
+  .lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#62789c}
+  .lbl.sig{color:#d4a558}
+  .lbl.sig b{color:#ffc46b;font-weight:700}
 
   /* ───────────── Appendix buttons ───────────── */
   .appendix-btns{position:absolute;left:26px;bottom:104px;display:flex;
     flex-direction:column;gap:8px;z-index:30}
   .appendix-btns button{
-    background:rgba(10,20,38,0.85);border:1px solid #1f3c62;color:#8fd4ff;
+    background:rgba(15,28,48,0.9);border:1px solid #28496f;color:#8fd4ff;
     padding:8px 16px;border-radius:12px;font-size:11px;letter-spacing:.14em;
     text-transform:uppercase;cursor:pointer;font-weight:600;transition:.18s;
     backdrop-filter:blur(6px);text-align:left;line-height:1.35}
-  .appendix-btns button:hover{background:#14304f;border-color:#3a6ea5;color:#e2f4ff}
+  .appendix-btns button:hover{background:#1a3354;border-color:#4278b0;color:#e2f4ff}
   .appendix-btns button span{display:block;font-size:9px;letter-spacing:.18em;
-    color:#5a739a;margin-top:2px;font-weight:500}
-  .appendix-btns button:hover span{color:#8fb4d8}
+    color:#6a80a3;margin-top:2px;font-weight:500}
+  .appendix-btns button:hover span{color:#9ec0e0}
 
   /* ───────────── Appendix overlay ───────────── */
   .appendix-overlay{
     position:fixed;inset:0;z-index:100;display:flex;align-items:center;
     justify-content:center;padding:32px 20px;
-    background:rgba(3,5,12,0.78);backdrop-filter:blur(10px);
+    background:rgba(5,10,20,0.78);backdrop-filter:blur(10px);
     opacity:0;pointer-events:none;transition:opacity .25s ease;
   }
   .appendix-overlay.open{opacity:1;pointer-events:auto}
 
   .appendix-inner{
     position:relative;width:min(880px,100%);max-height:100%;overflow-y:auto;
-    background:linear-gradient(180deg,#08101f 0%,#060b16 100%);
-    border:1px solid #1d3355;border-radius:18px;padding:46px 56px 60px;
-    box-shadow:0 30px 90px rgba(0,0,0,0.7),inset 0 1px 0 rgba(120,200,255,0.06);
-    color:#b9c9e2;font-size:14.5px;line-height:1.75;
+    background:linear-gradient(180deg,#0c1628 0%,#080f1d 100%);
+    border:1px solid #26436a;border-radius:18px;padding:46px 56px 60px;
+    box-shadow:0 30px 90px rgba(0,0,0,0.75),inset 0 1px 0 rgba(120,200,255,0.06);
+    color:#c4d4ec;font-size:14.5px;line-height:1.75;
     transform:translateY(14px) scale(0.99);transition:transform .3s ease;
-    scrollbar-width:thin;scrollbar-color:#1d3355 transparent;
+    scrollbar-width:thin;scrollbar-color:#26436a transparent;
   }
   .appendix-overlay.open .appendix-inner{transform:none}
   .appendix-inner::-webkit-scrollbar{width:10px}
-  .appendix-inner::-webkit-scrollbar-thumb{background:#1d3355;border-radius:5px}
+  .appendix-inner::-webkit-scrollbar-thumb{background:#26436a;border-radius:5px}
 
   .appendix-inner .close{
     position:absolute;top:18px;right:18px;width:38px;height:38px;padding:0;
-    border-radius:50%;background:#0d1a2e;border:1px solid #24446e;color:#8fd4ff;
+    border-radius:50%;background:#142540;border:1px solid #2c4f7a;color:#8fd4ff;
     font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;
     cursor:pointer;letter-spacing:0;text-transform:none}
-  .appendix-inner .close:hover{background:#173055;color:#fff;border-color:#3a6ea5}
+  .appendix-inner .close:hover{background:#1c3558;color:#fff;border-color:#4278b0}
 
   .tag{font-size:11px;letter-spacing:.3em;text-transform:uppercase;
-    color:#4f6a92;margin-bottom:8px}
+    color:#5a76a0;margin-bottom:8px}
   .appendix-inner h2{margin:0 0 20px;font-size:27px;font-weight:600;
     color:#d4ecff;letter-spacing:-.01em}
   .appendix-inner h3{margin:36px 0 12px;font-size:14px;font-weight:600;color:#7fd7ff;
     letter-spacing:.1em;text-transform:uppercase;
-    padding-left:12px;border-left:3px solid #2f6a9c}
-  .appendix-inner p{margin:12px 0;color:#a9bad6}
+    padding-left:12px;border-left:3px solid #3a7ab0}
+  .appendix-inner p{margin:12px 0;color:#b2c4de}
   .appendix-inner ul{margin:12px 0 12px 0;padding-left:22px}
-  .appendix-inner li{margin:10px 0;color:#a9bad6}
+  .appendix-inner li{margin:10px 0;color:#b2c4de}
   .appendix-inner b,.appendix-inner strong{color:#ff9ab8;font-weight:600}
-  .appendix-inner em{color:#dfeaff;font-style:italic}
-  .lead{font-size:15px;color:#c2d4ee !important}
+  .appendix-inner em{color:#e6f0ff;font-style:italic}
+  .lead{font-size:15px;color:#c8daf4 !important}
 
   .formula{
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
-    font-size:13.5px;line-height:1.95;color:#d8e8ff;
-    background:linear-gradient(90deg,rgba(20,45,80,0.55),rgba(12,26,48,0.55));
-    border-left:3px solid #2f6a9c;border-radius:0 8px 8px 0;
+    font-size:13.5px;line-height:1.95;color:#e0eeff;
+    background:linear-gradient(90deg,rgba(28,58,98,0.55),rgba(16,32,54,0.55));
+    border-left:3px solid #3a7ab0;border-radius:0 8px 8px 0;
     padding:12px 18px;margin:16px 0;overflow-x:auto;white-space:pre-wrap;
   }
-  .formula sup,.formula sub{font-size:.75em}
 
   .fig{margin:28px 0;text-align:center}
   .fig canvas{display:block;margin:0 auto;border-radius:10px;
-    border:1px solid #16263f;box-shadow:0 10px 30px rgba(0,0,0,0.4);
-    background:#050a14}
-  .fig figcaption{margin-top:10px;font-size:12px;color:#5f7396;line-height:1.55;
+    border:1px solid #1e3654;box-shadow:0 10px 30px rgba(0,0,0,0.5);
+    background:#08121f}
+  .fig figcaption{margin-top:10px;font-size:12px;color:#7488a8;line-height:1.55;
     max-width:620px;margin-left:auto;margin-right:auto}
-  .fig figcaption em{color:#8fb4d8}
+  .fig figcaption em{color:#9ebce0}
 
-  @media (max-width:700px){
+  @media (max-width:760px){
     .appendix-inner{padding:34px 24px 46px;border-radius:14px}
     .appendix-inner h2{font-size:22px}
-    .hud{max-width:240px}
-    .stats{right:126px}
-    .appendix-btns{bottom:92px;left:18px}
+    .hud{max-width:220px}
+    .stats{right:126px;font-size:11.5px}
+    .appendix-btns{bottom:118px;left:18px}
+    input[type=range]{width:100px}
   }
 </style>
 </head>
@@ -129,14 +139,22 @@
   <h1>Zeros on the critical line</h1>
   <p>As <i>t</i> grows, ζ(½ + i<i>t</i>) winds around the origin.
      Every pass through <b>0</b> is a non‑trivial zero of ζ.</p>
+  <p class="sigma-note" id="sigmaNote" style="display:none">
+    Now viewing <b>σ = <span id="sigmaNoteVal">0.50</span></b> — the amber curve
+    sweeps the same <i>t</i> range but <em>never</em> hits zero.
+  </p>
 </div>
 
 <div class="stats">
   <div class="big" id="tval">t = 0.000</div>
-  <div class="dim">ζ(½+i<i>t</i>) = <span id="zval">—</span></div>
-  <div class="dim">|ζ| = <span id="zmags">—</span></div>
+  <div class="dim critical-row">ζ(½+i<i>t</i>) = <span id="zval">—</span></div>
+  <div class="dim critical-row">|ζ(½+i<i>t</i>)| = <span id="zmags">—</span></div>
   <div style="margin-top:12px">zeros passed <b id="zcount">0</b></div>
   <div>last zero <b id="zlast">—</b></div>
+  <div class="sig-row" id="sigRow" style="display:none;margin-top:10px">
+    |ζ(σ+i<i>t</i>)| = <span id="sigzmags">—</span><br/>
+    min |ζ(σ+i<i>t</i>)| so far = <b id="sigmin">—</b>
+  </div>
 </div>
 
 <div class="controls">
@@ -145,6 +163,8 @@
   <input type="range" id="scrub" min="0" max="80" step="0.001" value="0"/>
   <span class="lbl">speed</span>
   <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1"/>
+  <span class="lbl sig">σ = <b id="sigmaVal">0.50</b></span>
+  <input type="range" id="sigmaSlider" min="0.30" max="0.70" step="0.01" value="0.50"/>
   <button id="resetBtn">Reset</button>
 </div>
 
@@ -348,7 +368,7 @@ light = |f(z)|      (how far from 0 the output is)</div>
 'use strict';
 
 /* ═══════════════════════════════════════════════════════════════
-   1.  ζ(½ + it)  via Euler–Maclaurin  (accurate to ~1e-25 here)
+   1.  ζ(σ + it)  via Euler–Maclaurin
    ═══════════════════════════════════════════════════════════════ */
 const T_MAX = 80, DT = 0.01;
 const NS = Math.floor(T_MAX / DT) + 1;
@@ -361,47 +381,47 @@ const B2 = [1/6, -1/30, 1/42, -1/30, 5/66, -691/2730, 7/6, -3617/510,
 const FACT = new Float64Array(13);
 { let f = 2; for (let k = 1; k <= 12; k++) { FACT[k] = f; f *= (2*k+1)*(2*k+2); } }
 
-function zetaHalf(t) {
+function zetaHalf(t) { return zetaSigma(0.5, t, RSQ); }
+
+function zetaSigma(sigma, t, sigPow) {
   const N = Math.max(30, Math.ceil(Math.abs(t)) + 20), K = 12;
   let re = 0, im = 0;
   for (let n = 1; n < N; n++) {
-    const a = t * LN[n], r = RSQ[n];
+    const a = t * LN[n], r = sigPow[n];
     re += r * Math.cos(a);
     im -= r * Math.sin(a);
   }
   const lnN = Math.log(N);
-  const rN = Math.exp(-0.5 * lnN), aN = -t * lnN;
+  const rN = Math.exp(-sigma * lnN), aN = -t * lnN;
   const nsRe = rN * Math.cos(aN), nsIm = rN * Math.sin(aN);
 
-  // N^{1-s}/(s-1)
-  const nr = nsRe * N, ni = nsIm * N, dr = -0.5, di = t;
+  const nr = nsRe * N, ni = nsIm * N, dr = sigma - 1, di = t;
   const dd = dr*dr + di*di;
   re += (nr*dr + ni*di) / dd;
   im += (ni*dr - nr*di) / dd;
-  // ½ N^{-s}
   re += 0.5*nsRe; im += 0.5*nsIm;
 
-  // Bernoulli corrections
-  let pRe = 0.5, pIm = t, pw = 1/N;
+  let pRe = sigma, pIm = t, pw = 1/N;
   const invN2 = 1/(N*N);
   for (let k = 1; k <= K; k++) {
     if (k > 1) {
-      let ar = 0.5 + 2*k - 3, ai = t;
-      const tr = pRe*ar - pIm*ai, ti = pRe*ai + pIm*ar;
-      ar = 0.5 + 2*k - 2;
-      pRe = tr*ar - ti*ai; pIm = tr*ai + ti*ar;
+      const c1 = sigma + 2*k - 3, d1 = t;
+      const c2 = sigma + 2*k - 2, d2 = t;
+      const tr = pRe*c1 - pIm*d1, ti = pRe*d1 + pIm*c1;
+      pRe = tr*c2 - ti*d2; pIm = tr*d2 + ti*c2;
       pw *= invN2;
     }
     const qRe = nsRe*pw, qIm = nsIm*pw;
+    const pr = pRe*qRe - pIm*qIm, pi = pRe*qIm + pIm*qRe;
     const c = B2[k-1] / FACT[k];
-    re += c * (pRe*qRe - pIm*qIm);
-    im += c * (pRe*qIm + pIm*qRe);
+    re += c * pr;
+    im += c * pi;
   }
   return [re, im];
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   2.  Sample the curve  &  locate the zeros
+   2.  Sample the critical curve & locate its zeros
    ═══════════════════════════════════════════════════════════════ */
 const SRE = new Float64Array(NS), SIM = new Float64Array(NS), SMAG = new Float64Array(NS);
 for (let i = 0; i < NS; i++) {
@@ -436,10 +456,14 @@ for (let i = 1; i < NS - 1; i++) {
    ═══════════════════════════════════════════════════════════════ */
 const canvas = document.getElementById('c');
 const ctx    = canvas.getContext('2d');
-const off    = document.createElement('canvas');   // sharp curve
+const off    = document.createElement('canvas');
 const octx   = off.getContext('2d');
-const glow   = document.createElement('canvas');   // bloom layer
+const glow   = document.createElement('canvas');
 const gctx   = glow.getContext('2d');
+const sigCv  = document.createElement('canvas');
+const sigCtx = sigCv.getContext('2d');
+const sigGlowCv  = document.createElement('canvas');
+const sigGlowCtx = sigGlowCv.getContext('2d');
 
 const STRIP_W = 110, PAD = 90;
 let W = 0, H = 0, DPR = 1;
@@ -448,13 +472,21 @@ let camScale = 1, camCX = 0, camCY = 0, camX0 = 0, camY0 = 0;
 const toX = re => camX0 + (re - camCX) * camScale;
 const toY = im => camY0 - (im - camCY) * camScale;
 
+let sigma = 0.5;
+let sigRe = null, sigIm = null, sigMinFull = Infinity;
+let sigPaintedTo = 0;
+
+function isOnCritical() { return Math.abs(sigma - 0.5) < 0.005; }
+
 function computeCamera() {
   let xmin = 0, xmax = 0, ymin = 0, ymax = 0;
+  const re = sigRe || SRE;
+  const im = sigIm || SIM;
   for (let i = 0; i < NS; i++) {
-    if (SRE[i] < xmin) xmin = SRE[i];
-    if (SRE[i] > xmax) xmax = SRE[i];
-    if (SIM[i] < ymin) ymin = SIM[i];
-    if (SIM[i] > ymax) ymax = SIM[i];
+    if (re[i] < xmin) xmin = re[i];
+    if (re[i] > xmax) xmax = re[i];
+    if (im[i] < ymin) ymin = im[i];
+    if (im[i] > ymax) ymax = im[i];
   }
   const w = Math.max(xmax - xmin, 1e-3), h = Math.max(ymax - ymin, 1e-3);
   camScale = Math.min((W - STRIP_W - 2*PAD) / w, (H - 2*PAD) / h);
@@ -470,11 +502,13 @@ for (let b = 0; b < 32; b++) {
   HUES.push(`hsl(${hue},95%,62%)`);
 }
 
-/* ── incremental painting ───────────────────────────────────── */
+/* ── Critical-curve incremental painting ────────────────────── */
 let paintedTo = 0;
 
 function paintUpTo(iTo) {
   if (iTo <= paintedTo) return;
+  if (!isOnCritical()) { paintedTo = iTo; return; }
+
   octx.lineWidth = 1.6; octx.lineJoin = 'round'; octx.lineCap = 'round';
   gctx.lineWidth = 9;   gctx.lineJoin = 'round'; gctx.lineCap = 'round';
   gctx.globalAlpha = 0.05;
@@ -499,10 +533,89 @@ function paintUpTo(iTo) {
   paintedTo = iTo;
 }
 
+/* ── Sigma-curve incremental painting ─────────────────────── */
+function paintSigmaTo(iTo) {
+  if (!sigRe || iTo <= sigPaintedTo) return;
+  const start = sigPaintedTo;
+
+  sigGlowCtx.lineWidth = 8;
+  sigGlowCtx.strokeStyle = 'rgba(255,180,80,0.10)';
+  sigGlowCtx.lineJoin = 'round'; sigGlowCtx.lineCap = 'round';
+  sigGlowCtx.beginPath();
+  sigGlowCtx.moveTo(toX(sigRe[start]), toY(sigIm[start]));
+  for (let i = start + 1; i <= iTo; i++) sigGlowCtx.lineTo(toX(sigRe[i]), toY(sigIm[i]));
+  sigGlowCtx.stroke();
+
+  sigCtx.lineWidth = 1.8;
+  sigCtx.strokeStyle = 'rgba(255,190,90,0.88)';
+  sigCtx.lineJoin = 'round'; sigCtx.lineCap = 'round';
+  sigCtx.beginPath();
+  sigCtx.moveTo(toX(sigRe[start]), toY(sigIm[start]));
+  for (let i = start + 1; i <= iTo; i++) sigCtx.lineTo(toX(sigRe[i]), toY(sigIm[i]));
+  sigCtx.stroke();
+
+  sigPaintedTo = iTo;
+}
+
+/* ── Recompute the σ-curve when the slider moves ──────────── */
+function computeSigmaCurve(newSigma) {
+  sigma = newSigma;
+  const onCrit = isOnCritical();
+
+  document.getElementById('sigmaVal').textContent = sigma.toFixed(2);
+  document.getElementById('sigmaNoteVal').textContent = sigma.toFixed(2);
+  document.getElementById('sigmaNote').style.display = onCrit ? 'none' : '';
+  document.getElementById('sigRow').style.display    = onCrit ? 'none' : '';
+  document.querySelectorAll('.critical-row').forEach(el => {
+    el.style.display = onCrit ? '' : 'none';
+  });
+
+  if (onCrit) {
+    sigRe = null; sigIm = null; sigMinFull = Infinity;
+    sigPaintedTo = 0;
+    sigCtx.clearRect(0, 0, W, H);
+    sigGlowCtx.clearRect(0, 0, W, H);
+    document.getElementById('sigzmags').textContent = '—';
+    document.getElementById('sigmin').textContent   = '—';
+    computeCamera();
+    const saved = paintedTo;
+    clearLayers();
+    paintUpTo(saved);
+    return;
+  }
+
+  const sigPow = new Float64Array(256);
+  for (let n = 1; n < 256; n++) sigPow[n] = Math.exp(-sigma * LN[n]);
+
+  const newRe = new Float64Array(NS);
+  const newIm = new Float64Array(NS);
+  let minMag = Infinity;
+  for (let i = 0; i < NS; i++) {
+    const [r, m] = zetaSigma(sigma, i * DT, sigPow);
+    newRe[i] = r; newIm[i] = m;
+    const mag = Math.hypot(r, m);
+    if (mag < minMag) minMag = mag;
+  }
+  sigRe = newRe; sigIm = newIm; sigMinFull = minMag;
+  sigPaintedTo = 0;
+  sigCtx.clearRect(0, 0, W, H);
+  sigGlowCtx.clearRect(0, 0, W, H);
+  document.getElementById('sigmin').textContent = minMag.toFixed(4);
+
+  computeCamera();
+  const saved = paintedTo;
+  clearLayers();
+  paintUpTo(saved);
+  paintSigmaTo(saved);
+}
+
 function clearLayers() {
   octx.clearRect(0, 0, W, H);
   gctx.clearRect(0, 0, W, H);
+  sigCtx.clearRect(0, 0, W, H);
+  sigGlowCtx.clearRect(0, 0, W, H);
   paintedTo = 0;
+  sigPaintedTo = 0;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -512,19 +625,23 @@ let progress = 0, playing = true, speed = 1, lastTs = 0;
 const pulses = [];
 let zerosPassed = 0;
 
-const playBtn = document.getElementById('playBtn');
-const scrub   = document.getElementById('scrub');
-const speedIn = document.getElementById('speed');
-const resetBtn= document.getElementById('resetBtn');
+const playBtn  = document.getElementById('playBtn');
+const scrub    = document.getElementById('scrub');
+const speedIn  = document.getElementById('speed');
+const resetBtn = document.getElementById('resetBtn');
+const sigmaIn  = document.getElementById('sigmaSlider');
 const elT = document.getElementById('tval'), elZ = document.getElementById('zval');
 const elM = document.getElementById('zmags'), elC = document.getElementById('zcount');
 const elL = document.getElementById('zlast');
+const elSigZ = document.getElementById('sigzmags');
 
 function seek(t) {
   progress = Math.max(0, Math.min(T_MAX, t));
   scrub.value = progress;
   clearLayers();
-  paintUpTo(Math.min(NS - 1, Math.floor(progress / DT)));
+  const iTo = Math.min(NS - 1, Math.floor(progress / DT));
+  paintUpTo(iTo);
+  paintSigmaTo(iTo);
   zerosPassed = ZEROS.filter(z => z <= progress).length;
   pulses.length = 0;
 }
@@ -539,6 +656,19 @@ resetBtn.onclick = () => { seek(0); playing = true; lastTs = 0; updatePlayBtn();
 scrub.oninput  = () => { playing = false; updatePlayBtn(); seek(parseFloat(scrub.value)); };
 speedIn.oninput = () => { speed = parseFloat(speedIn.value); };
 
+let pendingSigma = null, sigmaRAF = null;
+sigmaIn.oninput = () => {
+  pendingSigma = parseFloat(sigmaIn.value);
+  if (sigmaRAF) return;
+  sigmaRAF = requestAnimationFrame(() => {
+    sigmaRAF = null;
+    if (pendingSigma !== null) {
+      const v = pendingSigma; pendingSigma = null;
+      computeSigmaCurve(v);
+    }
+  });
+};
+
 /* ═══════════════════════════════════════════════════════════════
    5.  Resize
    ═══════════════════════════════════════════════════════════════ */
@@ -546,7 +676,8 @@ function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = window.innerWidth; H = window.innerHeight;
 
-  for (const [cv, cx] of [[canvas, ctx], [off, octx], [glow, gctx]]) {
+  for (const [cv, cx] of [[canvas, ctx], [off, octx], [glow, gctx],
+                          [sigCv, sigCtx], [sigGlowCv, sigGlowCtx]]) {
     cv.width  = Math.round(W * DPR);
     cv.height = Math.round(H * DPR);
     cv.style.width  = W + 'px';
@@ -554,44 +685,119 @@ function resize() {
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
   computeCamera();
+  const saved = paintedTo;
   clearLayers();
-  paintUpTo(Math.min(NS - 1, Math.floor(progress / DT)));
+  paintUpTo(saved);
+  paintSigmaTo(saved);
 }
 window.addEventListener('resize', resize);
 
 /* ═══════════════════════════════════════════════════════════════
-   6.  Drawing
+   6.  Drawing — background, grid, axes
    ═══════════════════════════════════════════════════════════════ */
 function drawBackground() {
-  const g = ctx.createRadialGradient(W*0.42, H*0.5, 0, W*0.42, H*0.5, Math.max(W, H)*0.8);
-  g.addColorStop(0, '#080e1c');
-  g.addColorStop(1, '#020308');
+  const g = ctx.createRadialGradient(W*0.42, H*0.5, 0, W*0.42, H*0.5, Math.max(W, H)*0.85);
+  g.addColorStop(0,   '#182a48');
+  g.addColorStop(0.55,'#101c32');
+  g.addColorStop(1,   '#070d1a');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 }
 
+function fmtTick(v) {
+  if (Math.abs(v) < 1e-9) return '0';
+  const r = Math.round(v * 1000) / 1000;
+  if (Number.isInteger(r)) return String(r);
+  return String(r);
+}
+
 function drawGrid() {
   const ox = toX(0), oy = toY(0);
-  ctx.strokeStyle = 'rgba(70,110,170,0.09)';
+
+  // Concentric magnitude rings (subtle, informative)
+  ctx.strokeStyle = 'rgba(100,150,220,0.10)';
   ctx.lineWidth = 1;
   for (const r of [1, 2, 4, 8, 16]) {
     const rr = r * camScale;
-    if (rr > Math.max(W, H) * 1.2) continue;
+    if (rr > Math.max(W, H) * 1.2 || rr < 8) continue;
     ctx.beginPath(); ctx.arc(ox, oy, rr, 0, Math.PI*2); ctx.stroke();
   }
-  ctx.strokeStyle = 'rgba(70,110,170,0.13)';
+
+  // Pick a nice tick step that keeps ~90px between ticks
+  const targetPx = 90;
+  const rawStep = targetPx / camScale;
+  const p10 = Math.pow(10, Math.floor(Math.log10(Math.max(rawStep, 1e-9))));
+  const n = rawStep / p10;
+  const step = n < 1.5 ? p10 : n < 3.5 ? 2*p10 : n < 7.5 ? 5*p10 : 10*p10;
+
+  // Axes — brighter and clearer
+  ctx.strokeStyle = 'rgba(130,180,240,0.42)';
+  ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(W - STRIP_W, oy); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, H); ctx.stroke();
 
-  // origin marker
-  ctx.beginPath(); ctx.arc(ox, oy, 4.5, 0, Math.PI*2);
-  ctx.strokeStyle = 'rgba(255,93,143,0.5)'; ctx.lineWidth = 1.4; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,93,143,0.6)';
-  ctx.font = '11px ui-monospace, monospace';
-  ctx.fillText('0', ox + 9, oy - 9);
+  // Tick marks & numeric labels
+  ctx.font = '11px "Segoe UI", system-ui, sans-serif';
+
+  // Re axis (horizontal)
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  const reMin = camCX - (camX0 - 20) / camScale;
+  const reMax = camCX + (W - camX0 - STRIP_W + 20) / camScale;
+  const xStart = Math.ceil(reMin / step) * step;
+  for (let x = xStart; x <= reMax; x += step) {
+    if (Math.abs(x) < step * 0.001) continue;
+    const px = toX(x);
+    if (px < 6 || px > W - STRIP_W - 6) continue;
+    ctx.strokeStyle = 'rgba(130,180,240,0.40)';
+    ctx.beginPath(); ctx.moveTo(px, oy - 4); ctx.lineTo(px, oy + 4); ctx.stroke();
+    ctx.fillStyle = 'rgba(175,205,240,0.82)';
+    ctx.fillText(fmtTick(x), px, oy + 8);
+  }
+
+  // Im axis (vertical)
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  const imMin = camCY - (H - camY0) / camScale - 20;
+  const imMax = camCY + camY0 / camScale + 20;
+  const yStart = Math.ceil(imMin / step) * step;
+  for (let y = yStart; y <= imMax; y += step) {
+    if (Math.abs(y) < step * 0.001) continue;
+    const py = toY(y);
+    if (py < 6 || py > H - 6) continue;
+    ctx.strokeStyle = 'rgba(130,180,240,0.40)';
+    ctx.beginPath(); ctx.moveTo(ox - 4, py); ctx.lineTo(ox + 4, py); ctx.stroke();
+    ctx.fillStyle = 'rgba(175,205,240,0.82)';
+    ctx.fillText(fmtTick(y), ox - 8, py);
+  }
+
+  // Axis labels
+  ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(160,210,255,0.92)';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'top';
+  ctx.fillText('Re', W - STRIP_W - 12, oy + 10);
+  ctx.textAlign = 'left';
+  ctx.fillText('Im', ox + 12, 12);
+
+  // Origin marker — FILLED dot so it doesn't look like θ
+  ctx.beginPath(); ctx.arc(ox, oy, 3.5, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(255,93,143,0.95)';
+  ctx.shadowColor = 'rgba(255,93,143,0.6)';
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // '0' label for the origin — placed to the lower-right, unambiguous font
+  ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(255,150,180,0.95)';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText('0', ox + 9, oy + 6);
 }
 
 function drawPulses(ts) {
+  if (!isOnCritical()) return;
   const ox = toX(0), oy = toY(0);
   for (let i = pulses.length - 1; i >= 0; i--) {
     const age = (ts - pulses[i].start) / 1000;
@@ -605,27 +811,44 @@ function drawPulses(ts) {
   }
 }
 
-function drawHead() {
+function drawHeads() {
   const fi = progress / DT;
   const i0 = Math.min(NS - 1, Math.floor(fi));
   const i1 = Math.min(NS - 1, i0 + 1);
   const f  = fi - i0;
-  const x = toX(SRE[i0] + (SRE[i1] - SRE[i0]) * f);
-  const y = toY(SIM[i0] + (SIM[i1] - SIM[i0]) * f);
 
-  const g = ctx.createRadialGradient(x, y, 0, x, y, 30);
-  g.addColorStop(0,   'rgba(200,245,255,0.95)');
-  g.addColorStop(0.25,'rgba(110,205,255,0.35)');
-  g.addColorStop(1,   'rgba(110,205,255,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI*2); ctx.fill();
+  if (sigRe) {
+    const sr = sigRe[i0] + (sigRe[i1] - sigRe[i0]) * f;
+    const si = sigIm[i0] + (sigIm[i1] - sigIm[i0]) * f;
+    const sx = toX(sr), sy = toY(si);
+    const gg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 26);
+    gg.addColorStop(0,   'rgba(255,225,170,0.95)');
+    gg.addColorStop(0.3, 'rgba(255,180,80,0.32)');
+    gg.addColorStop(1,   'rgba(255,180,80,0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(sx, sy, 26, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sx, sy, 3.2, 0, Math.PI*2);
+    ctx.fillStyle = '#ffe0a0';
+    ctx.shadowColor = '#ffb84d'; ctx.shadowBlur = 12;
+    ctx.fill(); ctx.shadowBlur = 0;
+    elSigZ.textContent = Math.hypot(sr, si).toFixed(4);
+  }
 
-  ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI*2);
-  ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = '#bfeaff'; ctx.shadowBlur = 14;
-  ctx.fill(); ctx.shadowBlur = 0;
+  if (isOnCritical()) {
+    const x = toX(SRE[i0] + (SRE[i1] - SRE[i0]) * f);
+    const y = toY(SIM[i0] + (SIM[i1] - SIM[i0]) * f);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 30);
+    g.addColorStop(0,   'rgba(200,245,255,0.95)');
+    g.addColorStop(0.25,'rgba(110,205,255,0.35)');
+    g.addColorStop(1,   'rgba(110,205,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI*2);
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#bfeaff'; ctx.shadowBlur = 14;
+    ctx.fill(); ctx.shadowBlur = 0;
+  }
 
-  // current ζ value
   const vr = SRE[i0] + (SRE[i1] - SRE[i0]) * f;
   const vi = SIM[i0] + (SIM[i1] - SIM[i0]) * f;
   elZ.textContent = `${vr.toFixed(3)} ${vi < 0 ? '−' : '+'} ${Math.abs(vi).toFixed(3)}i`;
@@ -635,12 +858,12 @@ function drawHead() {
 function drawStrip() {
   const x0 = W - STRIP_W, topY = 64, botY = H - 64, cx = x0 + STRIP_W / 2;
 
-  ctx.fillStyle = 'rgba(5,8,18,0.88)';
+  ctx.fillStyle = 'rgba(12,22,38,0.90)';
   ctx.fillRect(x0, 0, STRIP_W, H);
-  ctx.strokeStyle = 'rgba(60,100,160,0.22)';
+  ctx.strokeStyle = 'rgba(80,120,180,0.30)';
   ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, H); ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(120,200,255,0.28)';
+  ctx.strokeStyle = 'rgba(120,200,255,0.30)';
   ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, botY); ctx.stroke();
 
@@ -648,9 +871,9 @@ function drawStrip() {
   ctx.textAlign = 'left';
   for (let t = 0; t <= T_MAX; t += 10) {
     const y = botY - (t / T_MAX) * (botY - topY);
-    ctx.strokeStyle = 'rgba(120,200,255,0.22)';
+    ctx.strokeStyle = 'rgba(120,200,255,0.24)';
     ctx.beginPath(); ctx.moveTo(cx - 5, y); ctx.lineTo(cx + 5, y); ctx.stroke();
-    ctx.fillStyle = 'rgba(110,145,190,0.7)';
+    ctx.fillStyle = 'rgba(140,175,215,0.78)';
     ctx.fillText(t, cx + 11, y + 3);
   }
 
@@ -665,7 +888,7 @@ function drawStrip() {
   });
 
   const y = botY - (progress / T_MAX) * (botY - topY);
-  ctx.strokeStyle = 'rgba(127,215,255,0.45)';
+  ctx.strokeStyle = 'rgba(127,215,255,0.50)';
   ctx.beginPath(); ctx.moveTo(cx - 16, y); ctx.lineTo(cx + 16, y); ctx.stroke();
   ctx.beginPath(); ctx.arc(cx, y, 5, 0, Math.PI*2);
   ctx.fillStyle = '#7fd7ff';
@@ -676,7 +899,7 @@ function drawStrip() {
   ctx.translate(x0 + 17, (topY + botY) / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(110,145,190,0.45)';
+  ctx.fillStyle = 'rgba(140,175,215,0.55)';
   ctx.font = '10px ui-sans-serif, sans-serif';
   ctx.fillText('CRITICAL LINE   Re(s) = ½', 0, 0);
   ctx.restore();
@@ -698,10 +921,12 @@ function frame(ts) {
     scrub.value = progress;
   }
 
-  paintUpTo(Math.min(NS - 1, Math.floor(progress / DT)));
+  const iTo = Math.min(NS - 1, Math.floor(progress / DT));
+  paintUpTo(iTo);
+  paintSigmaTo(iTo);
 
   while (zerosPassed < ZEROS.length && ZEROS[zerosPassed] <= progress) {
-    pulses.push({ start: ts });
+    if (isOnCritical()) pulses.push({ start: ts });
     zerosPassed++;
   }
   elC.textContent = zerosPassed;
@@ -712,28 +937,34 @@ function frame(ts) {
   drawBackground();
   drawGrid();
 
-  // bloom + sharp curve
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.drawImage(glow, 0, 0, W, H);
-  ctx.restore();
-  ctx.drawImage(off, 0, 0, W, H);
+  if (sigRe) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(sigGlowCv, 0, 0, W, H);
+    ctx.restore();
+    ctx.drawImage(sigCv, 0, 0, W, H);
+  }
+
+  if (isOnCritical()) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(glow, 0, 0, W, H);
+    ctx.restore();
+    ctx.drawImage(off, 0, 0, W, H);
+  }
 
   drawPulses(ts);
-  drawHead();
+  drawHeads();
   drawStrip();
 
   requestAnimationFrame(frame);
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   8.  APPENDICES  —  overlay logic + mini‑visualisations
+   8.  APPENDICES — overlay logic + mini-visualisations
    ═══════════════════════════════════════════════════════════════ */
 let overlayOpen = false;
 const overlayState = { open: null };
-
-const appAEl = document.getElementById('appA');
-const appBEl = document.getElementById('appB');
 
 function openOverlay(id) {
   closeOverlay();
@@ -765,7 +996,6 @@ document.querySelectorAll('.appendix-overlay').forEach(ov => {
 
 window.addEventListener('keydown', e => {
   if (e.code === 'Space') {
-    // ignore space while an appendix is open (let it scroll)
     if (overlayOpen) return;
     e.preventDefault();
     playBtn.click();
@@ -821,30 +1051,27 @@ function ensureAppA() {
   drawAddition();
   drawMultiplication();
   setupEuler();
+  drawDomainColoring();
 }
 
-/* — addition: parallelogram rule — */
 function drawAddition() {
   const { c, w, h } = setupMiniCanvas('cvAdd', 560, 300);
-  c.fillStyle = '#050a14'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#08121f'; c.fillRect(0, 0, w, h);
 
   const ox = 110, oy = 225, u = 52;
 
-  // grid
-  c.strokeStyle = 'rgba(70,110,170,0.10)'; c.lineWidth = 1;
+  c.strokeStyle = 'rgba(70,110,170,0.12)'; c.lineWidth = 1;
   for (let x = ox % u; x < w; x += u) {
     c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
   }
   for (let y = oy % u; y < h; y += u) {
     c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
   }
-  // axes
-  c.strokeStyle = 'rgba(120,180,240,0.35)'; c.lineWidth = 1.2;
+  c.strokeStyle = 'rgba(120,180,240,0.40)'; c.lineWidth = 1.2;
   c.beginPath(); c.moveTo(0, oy); c.lineTo(w, oy); c.stroke();
   c.beginPath(); c.moveTo(ox, 0); c.lineTo(ox, h); c.stroke();
 
-  // ticks
-  c.fillStyle = 'rgba(140,170,210,0.55)';
+  c.fillStyle = 'rgba(140,170,210,0.65)';
   c.font = '11px ui-monospace, monospace';
   c.textAlign = 'center';
   for (let k = 1; k <= 3; k++) c.fillText(k, ox + k * u, oy + 16);
@@ -852,15 +1079,13 @@ function drawAddition() {
   for (let k = 1; k <= 3; k++) c.fillText(k, ox - 8, oy - k * u + 4);
   c.textAlign = 'left';
 
-  // points
   const P = (x, y) => [ox + x * u, oy - y * u];
-  const [x1, y1] = P(2, 1);      // z1
-  const [x2, y2] = P(1, 2);      // z2
-  const [xs, ys] = P(3, 3);      // sum
+  const [x1, y1] = P(2, 1);
+  const [x2, y2] = P(1, 2);
+  const [xs, ys] = P(3, 3);
 
-  // parallelogram (dashed)
   c.setLineDash([5, 5]);
-  c.strokeStyle = 'rgba(200,220,255,0.22)'; c.lineWidth = 1.4;
+  c.strokeStyle = 'rgba(200,220,255,0.28)'; c.lineWidth = 1.4;
   c.beginPath();
   c.moveTo(x1, y1); c.lineTo(xs, ys); c.lineTo(x2, y2);
   c.stroke();
@@ -870,49 +1095,40 @@ function drawAddition() {
   arrow(c, ox, oy, x2, y2, '#ff6f9c', 2.4);
   arrow(c, ox, oy, xs, ys, '#e8f4ff', 2.6);
 
-  // dots at tips
-  c.fillStyle = '#7fd7ff';
-  c.beginPath(); c.arc(x1, y1, 3.5, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#ff6f9c';
-  c.beginPath(); c.arc(x2, y2, 3.5, 0, Math.PI * 2); c.fill();
-  c.fillStyle = '#e8f4ff';
-  c.beginPath(); c.arc(xs, ys, 4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#7fd7ff';   c.beginPath(); c.arc(x1, y1, 3.5, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#ff6f9c';   c.beginPath(); c.arc(x2, y2, 3.5, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#e8f4ff';   c.beginPath(); c.arc(xs, ys, 4,   0, Math.PI*2); c.fill();
 
-  // labels
   c.font = '12px ui-monospace, monospace';
   c.fillStyle = '#7fd7ff'; c.fillText('z₁ = 2 + i', x1 + 10, y1 - 10);
   c.fillStyle = '#ff6f9c'; c.fillText('z₂ = 1 + 2i', x2 + 10, y2 + 20);
   c.fillStyle = '#e8f4ff'; c.fillText('z₁ + z₂ = 3 + 3i', xs + 10, ys - 12);
-  c.fillStyle = 'rgba(140,170,210,0.5)';
+  c.fillStyle = 'rgba(140,170,210,0.6)';
   c.font = '11px ui-monospace, monospace';
   c.fillText('Re', w - 26, oy - 8);
   c.fillText('Im', ox + 8, 18);
 }
 
-/* — multiplication: rotation by i — */
 function drawMultiplication() {
   const { c, w, h } = setupMiniCanvas('cvMul', 560, 300);
-  c.fillStyle = '#050a14'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#08121f'; c.fillRect(0, 0, w, h);
 
   const ox = w / 2, oy = h / 2, u = 44;
 
-  // grid
-  c.strokeStyle = 'rgba(70,110,170,0.10)'; c.lineWidth = 1;
+  c.strokeStyle = 'rgba(70,110,170,0.12)'; c.lineWidth = 1;
   for (let x = (ox % u); x < w; x += u) {
     c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
   }
   for (let y = (oy % u); y < h; y += u) {
     c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
   }
-  // axes
-  c.strokeStyle = 'rgba(120,180,240,0.30)'; c.lineWidth = 1.2;
+  c.strokeStyle = 'rgba(120,180,240,0.35)'; c.lineWidth = 1.2;
   c.beginPath(); c.moveTo(0, oy); c.lineTo(w, oy); c.stroke();
   c.beginPath(); c.moveTo(ox, 0); c.lineTo(ox, h); c.stroke();
 
-  // constant-modulus circle
   const R = Math.sqrt(5) * u;
   c.setLineDash([4, 5]);
-  c.strokeStyle = 'rgba(160,200,240,0.20)'; c.lineWidth = 1.3;
+  c.strokeStyle = 'rgba(160,200,240,0.25)'; c.lineWidth = 1.3;
   c.beginPath(); c.arc(ox, oy, R, 0, Math.PI * 2); c.stroke();
   c.setLineDash([]);
 
@@ -941,7 +1157,6 @@ function drawMultiplication() {
   c.textAlign = 'left';
 }
 
-/* — animated unit circle for e^{iθ} — */
 let eulerCtx = null, eulerW = 0, eulerH = 0;
 let eulerRAF = null, eulerT0 = 0;
 
@@ -968,76 +1183,59 @@ function eulerLoop(ts) {
 
   const c = eulerCtx, w = eulerW, h = eulerH;
   c.clearRect(0, 0, w, h);
-  c.fillStyle = '#050a14'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#08121f'; c.fillRect(0, 0, w, h);
 
   const cx = w / 2, cy = h / 2 - 6;
   const R = Math.min(w, h) * 0.34;
 
-  // axes
-  c.strokeStyle = 'rgba(70,110,170,0.22)'; c.lineWidth = 1;
+  c.strokeStyle = 'rgba(70,110,170,0.25)'; c.lineWidth = 1;
   c.beginPath(); c.moveTo(cx - R - 30, cy); c.lineTo(cx + R + 30, cy); c.stroke();
   c.beginPath(); c.moveTo(cx, cy - R - 30); c.lineTo(cx, cy + R + 30); c.stroke();
 
-  // unit circle
-  c.strokeStyle = 'rgba(120,180,240,0.32)'; c.lineWidth = 1.3;
+  c.strokeStyle = 'rgba(120,180,240,0.35)'; c.lineWidth = 1.3;
   c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
 
-  // point
   const px = cx + R * Math.cos(thm);
   const py = cy - R * Math.sin(thm);
 
-  // cos projection (on x axis)
   c.strokeStyle = 'rgba(127,215,255,0.85)'; c.lineWidth = 3;
   c.beginPath(); c.moveTo(cx, cy); c.lineTo(px, cy); c.stroke();
-  // sin projection (on y axis)
   c.strokeStyle = 'rgba(255,111,156,0.85)';
   c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, py); c.stroke();
 
-  // dashed guides
   c.setLineDash([4, 4]);
-  c.strokeStyle = 'rgba(200,230,255,0.22)'; c.lineWidth = 1;
+  c.strokeStyle = 'rgba(200,230,255,0.25)'; c.lineWidth = 1;
   c.beginPath(); c.moveTo(px, py); c.lineTo(px, cy); c.stroke();
   c.beginPath(); c.moveTo(px, py); c.lineTo(cx, py); c.stroke();
   c.setLineDash([]);
 
-  // radius
-  c.strokeStyle = 'rgba(160,220,255,0.75)'; c.lineWidth = 1.8;
+  c.strokeStyle = 'rgba(160,220,255,0.80)'; c.lineWidth = 1.8;
   c.beginPath(); c.moveTo(cx, cy); c.lineTo(px, py); c.stroke();
 
-  // angle arc
-  c.strokeStyle = 'rgba(255,220,120,0.75)'; c.lineWidth = 1.6;
+  c.strokeStyle = 'rgba(255,220,120,0.80)'; c.lineWidth = 1.6;
   c.beginPath(); c.arc(cx, cy, 34, 0, -thm, true); c.stroke();
 
-  // dot
   c.beginPath(); c.arc(px, py, 6, 0, Math.PI * 2);
   c.fillStyle = '#eaf7ff';
   c.shadowColor = '#7fd7ff'; c.shadowBlur = 16;
   c.fill(); c.shadowBlur = 0;
 
-  // labels
   c.font = '12px ui-monospace, monospace';
   c.textAlign = 'left';
-  c.fillStyle = '#eaf7ff';
-  c.fillText('e^(iθ)', px + 12, py - 10);
-  c.fillStyle = '#7fd7ff';
-  c.fillText('cos θ', (cx + px) / 2 - 14, cy + 18);
-  c.fillStyle = '#ff6f9c';
-  c.fillText('sin θ', cx - 50, (cy + py) / 2 + 4);
-  c.fillStyle = '#ffdc78';
-  c.fillText('θ = ' + thm.toFixed(2), cx + 42, cy - 44);
+  c.fillStyle = '#eaf7ff'; c.fillText('e^(iθ)', px + 12, py - 10);
+  c.fillStyle = '#7fd7ff'; c.fillText('cos θ', (cx + px) / 2 - 14, cy + 18);
+  c.fillStyle = '#ff6f9c'; c.fillText('sin θ', cx - 50, (cy + py) / 2 + 4);
+  c.fillStyle = '#ffdc78'; c.fillText('θ = ' + thm.toFixed(2), cx + 42, cy - 44);
 
   c.textAlign = 'center';
   c.font = '13px ui-sans-serif, sans-serif';
-  c.fillStyle = '#cfe3ff';
+  c.fillStyle = '#d4e8ff';
   c.fillText('e^(iθ) = cos θ + i·sin θ', w / 2, h - 14);
   c.textAlign = 'left';
 
   eulerRAF = requestAnimationFrame(eulerLoop);
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   Appendix A · 5 — domain colouring of f(z) = z² − 1
-   ═══════════════════════════════════════════════════════════════ */
 function drawDomainColoring() {
   const cv = document.getElementById('cvDomain');
   const ss = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1060,27 +1258,21 @@ function drawDomainColoring() {
     const y = ymax - ((py + 0.5) / PH) * (ymax - ymin);
     for (let px = 0; px < PW; px++) {
       const x = xmin + ((px + 0.5) / PW) * (xmax - xmin);
-
-      // f(z) = z² − 1,  z = x + iy
       const fr = x * x - y * y - 1;
       const fi = 2 * x * y;
-
       const m = Math.sqrt(fr * fr + fi * fi);
       const ang = Math.atan2(fi, fr);
-
       const hue = ((ang / (2 * Math.PI)) * 360 + 360) % 360;
       const lm = Math.log1p(m);
       const t = Math.min(1, lm / 2.4);
       const rings = 0.5 + 0.5 * Math.cos((2 * Math.PI * lm) / Math.log(2.3));
       const L = 7 + 38 * t + 20 * rings * t;
-
       const [r, g, b] = hsl2rgb(hue, 88, L);
       d[idx++] = r; d[idx++] = g; d[idx++] = b; d[idx++] = 255;
     }
   }
   c.putImageData(img, 0, 0);
 
-  // overlay zero markers at z = ±1
   const toPX = x => ((x - xmin) / (xmax - xmin)) * PW;
   const toPY = y => ((ymax - y) / (ymax - ymin)) * PH;
 
@@ -1099,13 +1291,10 @@ function drawDomainColoring() {
   c.fillText('z = 1',  toPX( 1), toPY(0) - 16 * ss);
   c.fillText('z = −1', toPX(-1), toPY(0) - 16 * ss);
 
-  // axis labels
   c.font = Math.round(11 * ss) + 'px ui-monospace, monospace';
-  c.fillStyle = 'rgba(220,235,255,0.7)';
-  c.textAlign = 'right';
-  c.fillText('Re z', PW - 10 * ss, toPY(0) - 8 * ss);
-  c.textAlign = 'left';
-  c.fillText('Im z', toPX(0) + 8 * ss, 16 * ss);
+  c.fillStyle = 'rgba(220,235,255,0.75)';
+  c.textAlign = 'right'; c.fillText('Re z', PW - 10 * ss, toPY(0) - 8 * ss);
+  c.textAlign = 'left';  c.fillText('Im z', toPX(0) + 8 * ss, 16 * ss);
   c.textAlign = 'left';
 }
 
@@ -1122,7 +1311,7 @@ function ensureAppB() {
 
 function drawPrimeChart() {
   const { c, w, h } = setupMiniCanvas('cvPrimes', 720, 400);
-  c.fillStyle = '#050a14'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#08121f'; c.fillRect(0, 0, w, h);
 
   const padL = 54, padR = 16, padT = 24, padB = 40;
   const pW = w - padL - padR;
@@ -1132,8 +1321,7 @@ function drawPrimeChart() {
   const X = x => padL + (x / NMAX) * pW;
   const Y = y => padT + pH - (y / YMAX) * pH;
 
-  // grid
-  c.strokeStyle = 'rgba(70,110,170,0.10)'; c.lineWidth = 1;
+  c.strokeStyle = 'rgba(70,110,170,0.12)'; c.lineWidth = 1;
   for (let gx = 0; gx <= NMAX; gx += 250) {
     c.beginPath(); c.moveTo(X(gx), padT); c.lineTo(X(gx), padT + pH); c.stroke();
   }
@@ -1141,14 +1329,12 @@ function drawPrimeChart() {
     c.beginPath(); c.moveTo(padL, Y(gy)); c.lineTo(padL + pW, Y(gy)); c.stroke();
   }
 
-  // axes
-  c.strokeStyle = 'rgba(120,180,240,0.4)'; c.lineWidth = 1.2;
+  c.strokeStyle = 'rgba(120,180,240,0.45)'; c.lineWidth = 1.2;
   c.beginPath();
   c.moveTo(padL, padT); c.lineTo(padL, padT + pH); c.lineTo(padL + pW, padT + pH);
   c.stroke();
 
-  // ticks
-  c.fillStyle = 'rgba(140,170,210,0.7)';
+  c.fillStyle = 'rgba(140,170,210,0.80)';
   c.font = '11px ui-monospace, monospace';
   c.textAlign = 'center';
   for (let gx = 0; gx <= NMAX; gx += 500) c.fillText(gx, X(gx), padT + pH + 16);
@@ -1156,13 +1342,11 @@ function drawPrimeChart() {
   for (let gy = 0; gy <= 300; gy += 100) c.fillText(gy, padL - 8, Y(gy) + 4);
   c.textAlign = 'left';
 
-  // sieve
   const isP = new Uint8Array(NMAX + 1).fill(1);
   isP[0] = isP[1] = 0;
   for (let i = 2; i * i <= NMAX; i++)
     if (isP[i]) for (let j = i * i; j <= NMAX; j += i) isP[j] = 0;
 
-  // Li(x) via the rapidly converging series
   const Li = x => {
     const lx = Math.log(x);
     let term = 1, sum = 0;
@@ -1170,7 +1354,6 @@ function drawPrimeChart() {
     return 0.5772156649015329 + Math.log(lx) + sum;
   };
 
-  // Li curve
   c.beginPath();
   for (let i = 0; i <= 800; i++) {
     const x = 2 + (NMAX - 2) * i / 800;
@@ -1179,7 +1362,6 @@ function drawPrimeChart() {
   }
   c.strokeStyle = '#ff6f9c'; c.lineWidth = 2; c.stroke();
 
-  // π(x) staircase
   c.beginPath();
   let cnt = 0, started = false;
   for (let x = 2; x <= NMAX; x++) {
@@ -1195,30 +1377,21 @@ function drawPrimeChart() {
   c.lineTo(X(NMAX), Y(cnt));
   c.strokeStyle = '#7fd7ff'; c.lineWidth = 2; c.stroke();
 
-  // legend
   c.font = '12px ui-sans-serif, sans-serif';
   c.fillStyle = '#7fd7ff';
   c.fillRect(padL + 14, padT + 8, 18, 3);
-  c.fillStyle = '#9fc4e8';
+  c.fillStyle = '#b2c8e0';
   c.fillText('π(x)  prime staircase', padL + 40, padT + 14);
 
   c.fillStyle = '#ff6f9c';
   c.fillRect(padL + 14, padT + 28, 18, 3);
-  c.fillStyle = '#9fc4e8';
+  c.fillStyle = '#b2c8e0';
   c.fillText('Li(x)  smooth approximation', padL + 40, padT + 34);
 
-  c.fillStyle = 'rgba(140,170,210,0.5)';
+  c.fillStyle = 'rgba(140,170,210,0.6)';
   c.font = '11px ui-monospace, monospace';
   c.fillText('x', padL + pW - 4, padT + pH + 30);
 }
-
-/* ── lazy-init the domain colouring when A is first opened ───── */
-const _ensureAppA = ensureAppA;
-ensureAppA = function () {
-  if (appAReady) return;
-  _ensureAppA();
-  drawDomainColoring();
-};
 
 /* ═══════════════════════════════════════════════════════════════
    9.  Boot
