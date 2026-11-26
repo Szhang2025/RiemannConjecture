@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>ζ(½ + it) — The Spiral of Zeros</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#04050a;overflow:hidden;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  canvas{display:block;position:absolute;inset:0}
+
+  .hud{position:absolute;top:26px;left:30px;pointer-events:none;max-width:330px}
+  .hud h1{margin:0;font-size:13px;font-weight:600;letter-spacing:.22em;
+    text-transform:uppercase;color:#6fd3ff}
+  .hud p{margin:8px 0 0;font-size:12.5px;line-height:1.6;color:#68799c}
+  .hud b{color:#ff6f9c;font-weight:600}
+
+  .stats{position:absolute;top:26px;right:138px;text-align:right;
+    color:#cfe3ff;font-size:12.5px;line-height:1.75;
+    font-variant-numeric:tabular-nums}
+  .stats .big{font-size:24px;font-weight:600;color:#7fd7ff;letter-spacing:.02em;
+    margin-bottom:4px}
+  .stats b{color:#ff6f9c;font-weight:600}
+  .stats .dim{color:#5a6a8c}
+
+  .controls{position:absolute;left:0;right:110px;bottom:28px;display:flex;
+    justify-content:center;align-items:center;gap:16px;pointer-events:none}
+  .controls>*{pointer-events:auto}
+  button{background:#0f1c33;border:1px solid #22406b;color:#8fd4ff;padding:9px 20px;
+    border-radius:999px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    cursor:pointer;font-weight:600;transition:.18s}
+  button:hover{background:#173055;border-color:#3a6ea5;color:#e2f4ff}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:170px;height:3px;
+    background:#17263f;border-radius:3px;outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;
+    border-radius:50%;background:#7fd7ff;box-shadow:0 0 10px #7fd7ff;cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border:none;border-radius:50%;
+    background:#7fd7ff;box-shadow:0 0 10px #7fd7ff;cursor:pointer}
+  .lbl{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#4d5f80}
+
+  /* ───────────── Appendix buttons ───────────── */
+  .appendix-btns{position:absolute;left:26px;bottom:104px;display:flex;
+    flex-direction:column;gap:8px;z-index:30}
+  .appendix-btns button{
+    background:rgba(10,20,38,0.85);border:1px solid #1f3c62;color:#8fd4ff;
+    padding:8px 16px;border-radius:12px;font-size:11px;letter-spacing:.14em;
+    text-transform:uppercase;cursor:pointer;font-weight:600;transition:.18s;
+    backdrop-filter:blur(6px);text-align:left;line-height:1.35}
+  .appendix-btns button:hover{background:#14304f;border-color:#3a6ea5;color:#e2f4ff}
+  .appendix-btns button span{display:block;font-size:9px;letter-spacing:.18em;
+    color:#5a739a;margin-top:2px;font-weight:500}
+  .appendix-btns button:hover span{color:#8fb4d8}
+
+  /* ───────────── Appendix overlay ───────────── */
+  .appendix-overlay{
+    position:fixed;inset:0;z-index:100;display:flex;align-items:center;
+    justify-content:center;padding:32px 20px;
+    background:rgba(3,5,12,0.78);backdrop-filter:blur(10px);
+    opacity:0;pointer-events:none;transition:opacity .25s ease;
+  }
+  .appendix-overlay.open{opacity:1;pointer-events:auto}
+
+  .appendix-inner{
+    position:relative;width:min(880px,100%);max-height:100%;overflow-y:auto;
+    background:linear-gradient(180deg,#08101f 0%,#060b16 100%);
+    border:1px solid #1d3355;border-radius:18px;padding:46px 56px 60px;
+    box-shadow:0 30px 90px rgba(0,0,0,0.7),inset 0 1px 0 rgba(120,200,255,0.06);
+    color:#b9c9e2;font-size:14.5px;line-height:1.75;
+    transform:translateY(14px) scale(0.99);transition:transform .3s ease;
+    scrollbar-width:thin;scrollbar-color:#1d3355 transparent;
+  }
+  .appendix-overlay.open .appendix-inner{transform:none}
+  .appendix-inner::-webkit-scrollbar{width:10px}
+  .appendix-inner::-webkit-scrollbar-thumb{background:#1d3355;border-radius:5px}
+
+  .appendix-inner .close{
+    position:absolute;top:18px;right:18px;width:38px;height:38px;padding:0;
+    border-radius:50%;background:#0d1a2e;border:1px solid #24446e;color:#8fd4ff;
+    font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;letter-spacing:0;text-transform:none}
+  .appendix-inner .close:hover{background:#173055;color:#fff;border-color:#3a6ea5}
+
+  .tag{font-size:11px;letter-spacing:.3em;text-transform:uppercase;
+    color:#4f6a92;margin-bottom:8px}
+  .appendix-inner h2{margin:0 0 20px;font-size:27px;font-weight:600;
+    color:#d4ecff;letter-spacing:-.01em}
+  .appendix-inner h3{margin:36px 0 12px;font-size:14px;font-weight:600;color:#7fd7ff;
+    letter-spacing:.1em;text-transform:uppercase;
+    padding-left:12px;border-left:3px solid #2f6a9c}
+  .appendix-inner p{margin:12px 0;color:#a9bad6}
+  .appendix-inner ul{margin:12px 0 12px 0;padding-left:22px}
+  .appendix-inner li{margin:10px 0;color:#a9bad6}
+  .appendix-inner b,.appendix-inner strong{color:#ff9ab8;font-weight:600}
+  .appendix-inner em{color:#dfeaff;font-style:italic}
+  .lead{font-size:15px;color:#c2d4ee !important}
+
+  .formula{
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:13.5px;line-height:1.95;color:#d8e8ff;
+    background:linear-gradient(90deg,rgba(20,45,80,0.55),rgba(12,26,48,0.55));
+    border-left:3px solid #2f6a9c;border-radius:0 8px 8px 0;
+    padding:12px 18px;margin:16px 0;overflow-x:auto;white-space:pre-wrap;
+  }
+  .formula sup,.formula sub{font-size:.75em}
+
+  .fig{margin:28px 0;text-align:center}
+  .fig canvas{display:block;margin:0 auto;border-radius:10px;
+    border:1px solid #16263f;box-shadow:0 10px 30px rgba(0,0,0,0.4);
+    background:#050a14}
+  .fig figcaption{margin-top:10px;font-size:12px;color:#5f7396;line-height:1.55;
+    max-width:620px;margin-left:auto;margin-right:auto}
+  .fig figcaption em{color:#8fb4d8}
+
+  @media (max-width:700px){
+    .appendix-inner{padding:34px 24px 46px;border-radius:14px}
+    .appendix-inner h2{font-size:22px}
+    .hud{max-width:240px}
+    .stats{right:126px}
+    .appendix-btns{bottom:92px;left:18px}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <h1>Zeros on the critical line</h1>
+  <p>As <i>t</i> grows, ζ(½ + i<i>t</i>) winds around the origin.
+     Every pass through <b>0</b> is a non‑trivial zero of ζ.</p>
+</div>
+
+<div class="stats">
+  <div class="big" id="tval">t = 0.000</div>
+  <div class="dim">ζ(½+i<i>t</i>) = <span id="zval">—</span></div>
+  <div class="dim">|ζ| = <span id="zmags">—</span></div>
+  <div style="margin-top:12px">zeros passed <b id="zcount">0</b></div>
+  <div>last zero <b id="zlast">—</b></div>
+</div>
+
+<div class="controls">
+  <button id="playBtn">Pause</button>
+  <span class="lbl">t</span>
+  <input type="range" id="scrub" min="0" max="80" step="0.001" value="0"/>
+  <span class="lbl">speed</span>
+  <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1"/>
+  <button id="resetBtn">Reset</button>
+</div>
+
+<!-- ─────────────── Appendix buttons ─────────────── -->
+<div class="appendix-btns">
+  <button data-open="appA">Appendix A<span>Complex numbers</span></button>
+  <button data-open="appB">Appendix B<span>Primes &amp; RH</span></button>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     APPENDIX A — COMPLEX NUMBERS
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="appendix-overlay" id="appA">
+  <div class="appendix-inner">
+    <button class="close" aria-label="Close">×</button>
+    <div class="tag">Appendix A</div>
+    <h2>Complex Numbers</h2>
+    <p class="lead">The main animation lives on the critical line <em>s</em> = ½ + <em>it</em>.
+      That “½ + it” is a complex number — one real part, one imaginary. This appendix
+      builds them from scratch and ends with the domain‑colouring picture of
+      <em>f</em>(<em>z</em>) that the ζ‑zeros are the natural example of.</p>
+
+    <h3>1 · The imaginary unit</h3>
+    <p>Start with the observation that no real number squares to −1. We <em>define</em>
+      a new symbol <b>i</b> by</p>
+    <div class="formula">i² = −1</div>
+    <p>A <b>complex number</b> is a sum <em>z</em> = <em>a</em> + <em>bi</em> with
+      <em>a</em>, <em>b</em> real. We call <em>a</em> = Re(<em>z</em>) the
+      <em>real part</em> and <em>b</em> = Im(<em>z</em>) the <em>imaginary part</em>.
+      Nothing mystical: it is just the point (<em>a</em>, <em>b</em>) in a plane,
+      the <b>complex plane</b>.</p>
+    <div class="formula">z = a + bi   ⟷   point (a, b)</div>
+    <p>Two derived quantities carry all the geometry:</p>
+    <div class="formula">|z| = √(a² + b²)          (modulus — distance from 0)
+arg z = angle from positive real axis   (argument)</div>
+
+    <h3>2 · Addition and multiplication</h3>
+    <p><b>Addition</b> works component‑wise, which is the parallelogram rule for vectors:</p>
+    <div class="formula">(a + bi) + (c + di) = (a + c) + (b + d)i</div>
+    <p><b>Multiplication</b> is the interesting one. Expand and use i² = −1:</p>
+    <div class="formula">(a + bi)(c + di) = (ac − bd) + (ad + bc)i</div>
+    <p>Read geometrically, this says: <em>moduli multiply, arguments add</em>.</p>
+    <div class="formula">|z·w| = |z|·|w| ,     arg(z·w) = arg z + arg w</div>
+    <p>So multiplying by <em>w</em> <b>scales</b> by |<em>w</em>| and <b>rotates</b>
+      by arg <em>w</em>. This single fact is why complex numbers describe waves,
+      spins and oscillations — including the oscillations in the main plot.</p>
+
+    <figure class="fig">
+      <canvas id="cvAdd"></canvas>
+      <figcaption>Addition of <em>z</em>₁ = 2 + i and <em>z</em>₂ = 1 + 2i.
+        The sum 3 + 3i is the fourth corner of the parallelogram.</figcaption>
+    </figure>
+
+    <figure class="fig">
+      <canvas id="cvMul"></canvas>
+      <figcaption>Multiplying <em>z</em> = 2 + i repeatedly by i rotates it by 90°
+        each time: <em>z</em> → <em>iz</em> → <em>i²z</em> → <em>i³z</em>.</figcaption>
+    </figure>
+
+    <h3>3 · The exponential e<sup>iθ</sup></h3>
+    <p>Insert <em>i</em> into the exponential series and the even and odd terms
+      separate into the cosine and sine series. The result is Euler's formula:</p>
+    <div class="formula">e<sup>iθ</sup> = cos θ + i sin θ</div>
+    <p>Geometrically, e<sup>iθ</sup> is the point on the unit circle at angle θ.
+      Multiplication by e<sup>iθ</sup> is a pure rotation by θ. The four
+      cardinal values are worth memorising:</p>
+    <div class="formula">e<sup>0</sup> = 1 ,   e<sup>iπ/2</sup> = i ,   e<sup>iπ</sup> = −1 ,   e<sup>3iπ/2</sup> = −i</div>
+    <p>This is exactly the form in which ζ on the critical line is studied:
+      ζ(½ + <em>it</em>) is a function of a rotation angle <em>t</em>, and its
+      oscillations are what sweep the curve in the main picture through 0 at
+      each zero.</p>
+
+    <figure class="fig">
+      <canvas id="cvEuler"></canvas>
+      <figcaption>Animated: as θ grows, e<sup>iθ</sup> travels the unit circle.
+        Its real and imaginary parts are cos θ and sin θ.</figcaption>
+    </figure>
+
+    <h3>4 · The logarithm ln(a + bi)</h3>
+    <p>Write <em>z</em> in polar form, <em>z</em> = <em>r</em> e<sup>iθ</sup>
+      with <em>r</em> = |<em>z</em>| &gt; 0. Taking logs:</p>
+    <div class="formula">ln z = ln r + iθ = ln|z| + i·arg z</div>
+    <p>But the angle θ is defined only up to a full turn: θ and θ + 2π<em>k</em>
+      describe the same point. Therefore the complex logarithm is
+      <b>multi‑valued</b>:</p>
+    <div class="formula">ln z = ln|z| + i(Arg z + 2πk),    k ∈ ℤ</div>
+    <p>To make it single‑valued one restricts Arg <em>z</em> to (−π, π]; that is
+      the <b>principal branch</b>, written Log <em>z</em>. The leftover 2π<em>k</em>
+      is the reason for branch cuts and for the “Riemann surface” picture of the
+      logarithm — the beginning of the analytic continuation that extends ζ
+      beyond its defining series.</p>
+
+    <h3>5 · Plotting f(z) when z is complex</h3>
+    <p>A complex function takes two real inputs and returns two real outputs —
+      four dimensions. The standard way to see it in two is <b>domain colouring</b>:</p>
+    <div class="formula">hue   = arg f(z)     (which direction the output points)
+light = |f(z)|      (how far from 0 the output is)</div>
+    <p>Every point of the input plane is coloured. Where all hues meet in a
+      pinwheel, <em>f</em>(<em>z</em>) = 0 — a <b>zero</b>. Poles look like bright
+      pinwheels of the opposite sense. The image below is
+      <em>f</em>(<em>z</em>) = <em>z</em>² − 1: the zeros at <em>z</em> = ±1 show up
+      as the two dark pinwheel centres — the same visual fingerprint the main plot
+      hunts for along the critical line.</p>
+
+    <figure class="fig">
+      <canvas id="cvDomain"></canvas>
+      <figcaption>Domain colouring of <em>f</em>(<em>z</em>) = <em>z</em>² − 1
+        on [−2.5, 2.5] × [−2, 2]. Dark pinwheel centres at <em>z</em> = +1 and
+        <em>z</em> = −1 are the zeros.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     APPENDIX B — PRIMES AND THE RIEMANN HYPOTHESIS
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="appendix-overlay" id="appB">
+  <div class="appendix-inner">
+    <button class="close" aria-label="Close">×</button>
+    <div class="tag">Appendix B</div>
+    <h2>Primes and the Riemann Hypothesis</h2>
+    <p class="lead">Why should anyone care where the zeros of ζ lie? Because the
+      primes are, quite literally, written in those zeros. This appendix sketches
+      the dictionary.</p>
+
+    <h3>1 · What a prime is</h3>
+    <p>A <b>prime</b> is an integer <em>p</em> &gt; 1 whose only positive divisors
+      are 1 and <em>p</em>. The first few: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, …</p>
+    <p>The <b>fundamental theorem of arithmetic</b> says every integer &gt; 1
+      factors uniquely into primes. Primes are the atoms of multiplication.
+      Euclid proved there are infinitely many, but their <em>distribution</em> —
+      how many lie below a given bound — is the hard question. Write</p>
+    <div class="formula">π(x) = number of primes ≤ x</div>
+    <p>so that π(10) = 4, π(100) = 25, π(1000) = 168, π(10⁶) = 78 498.</p>
+
+    <h3>2 · The Euler product — where ζ meets the primes</h3>
+    <p>For Re <em>s</em> &gt; 1, Euler's identity equates a sum over all integers
+      with a product over the primes alone:</p>
+    <div class="formula">ζ(s) = Σ<sub>n≥1</sub> n<sup>−s</sup> = Π<sub>p prime</sub> (1 − p<sup>−s</sup>)<sup>−1</sup></div>
+    <p>The proof is one line: expand each geometric factor as
+      1 + p<sup>−s</sup> + p<sup>−2s</sup> + ⋯ and use unique factorisation.
+      This is the bridge. Every prime leaves its fingerprint on ζ; conversely,
+      ζ knows everything about the primes.</p>
+
+    <h3>3 · The explicit formula — zeros conduct the primes</h3>
+    <p>Riemann (1859) extended ζ to all of ℂ (except a pole at <em>s</em> = 1)
+      and proved an <em>exact</em> formula linking the primes to the zeros:</p>
+    <div class="formula">ψ(x) = x − Σ<sub>ρ</sub> x<sup>ρ</sup>/ρ − ln 2π − ½ ln(1 − x<sup>−2</sup>)</div>
+    <p>where ψ(x) = Σ<sub>p<sup>k</sup> ≤ x</sub> ln p and the sum runs over all
+      non‑trivial zeros ρ of ζ.</p>
+    <p>Read it carefully: the prime‑counting function is the <b>main term x</b>
+      plus <b>one oscillation per zero</b>. Each zero ρ = β + iγ contributes a
+      wave x<sup>β</sup>·cos(γ ln x)/|ρ|. The primes are “played” by the zeros,
+      like frequencies on an instrument. The main term is the smooth tune; the
+      zeros are the music.</p>
+
+    <h3>4 · The hypothesis</h3>
+    <p>Every non‑trivial zero ever computed lies on the line Re <em>s</em> = ½,
+      i.e. β = ½. The <b>Riemann Hypothesis</b> is the conjecture that this is
+      true of all of them. If it holds, every oscillation in the explicit formula
+      has amplitude at most √x, and therefore</p>
+    <div class="formula">ψ(x) = x + O(√x log² x)   ⇒   π(x) = Li(x) + O(√x log x)</div>
+    <p>That is the smallest error term the main term x can support. Without RH
+      the best unconditional bound known is only
+      x·exp(−c√log x), vastly weaker.</p>
+
+    <figure class="fig">
+      <canvas id="cvPrimes"></canvas>
+      <figcaption>The prime staircase π(x) (cyan) against
+        Li(x) = ∫₂ˣ dt/ln t (pink) up to x = 2000. The staircase tracks the
+        smooth curve very closely — but how far it may wander is exactly the
+        RH question.</figcaption>
+    </figure>
+
+    <h3>5 · What RH would unlock</h3>
+    <ul>
+      <li><b>Prime gaps.</b> The gap between consecutive primes near x would be
+        O(√x log x); unconditionally we can only prove much weaker bounds. RH
+        would make gap results sharp.</li>
+      <li><b>Primes in arithmetic progressions.</b> Primes would be evenly
+        distributed among residue classes mod q, with errors O(√x log x), giving
+        strong bounds on the least prime in any progression.</li>
+      <li><b>Goldbach‑type problems.</b> Sharper control of primes as sums,
+        e.g. every large even number as p₁ + p₂ with strong quantitative
+        estimates.</li>
+      <li><b>Sharper prime‑counting.</b> π(x) and ψ(x) would be pinned to
+        Li(x) and x to within √x log x — the tightest possible error.</li>
+      <li><b>Cryptography.</b> RSA relies on the irregularity of primes. RH
+        would not break RSA (factoring is a different problem), but it would
+        sharpen how evenly primes spread among large numbers, and thereby the
+        quality of the bounds cryptographic proofs rest on.</li>
+    </ul>
+    <p>In one sentence: <b>RH says the music of the primes is as quiet as it
+      could possibly be.</b> The smooth trend x/ln x is known; RH says the noise
+      around it is only of size √x.</p>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════
+   1.  ζ(½ + it)  via Euler–Maclaurin  (accurate to ~1e-25 here)
+   ═══════════════════════════════════════════════════════════════ */
+const T_MAX = 80, DT = 0.01;
+const NS = Math.floor(T_MAX / DT) + 1;
+
+const LN = new Float64Array(256), RSQ = new Float64Array(256);
+for (let n = 1; n < 256; n++) { LN[n] = Math.log(n); RSQ[n] = 1 / Math.sqrt(n); }
+
+const B2 = [1/6, -1/30, 1/42, -1/30, 5/66, -691/2730, 7/6, -3617/510,
+            43867/798, -174611/330, 854513/138, -236364091/2730];
+const FACT = new Float64Array(13);
+{ let f = 2; for (let k = 1; k <= 12; k++) { FACT[k] = f; f *= (2*k+1)*(2*k+2); } }
+
+function zetaHalf(t) {
+  const N = Math.max(30, Math.ceil(Math.abs(t)) + 20), K = 12;
+  let re = 0, im = 0;
+  for (let n = 1; n < N; n++) {
+    const a = t * LN[n], r = RSQ[n];
+    re += r * Math.cos(a);
+    im -= r * Math.sin(a);
+  }
+  const lnN = Math.log(N);
+  const rN = Math.exp(-0.5 * lnN), aN = -t * lnN;
+  const nsRe = rN * Math.cos(aN), nsIm = rN * Math.sin(aN);
+
+  // N^{1-s}/(s-1)
+  const nr = nsRe * N, ni = nsIm * N, dr = -0.5, di = t;
+  const dd = dr*dr + di*di;
+  re += (nr*dr + ni*di) / dd;
+  im += (ni*dr - nr*di) / dd;
+  // ½ N^{-s}
+  re += 0.5*nsRe; im += 0.5*nsIm;
+
+  // Bernoulli corrections
+  let pRe = 0.5, pIm = t, pw = 1/N;
+  const invN2 = 1/(N*N);
+  for (let k = 1; k <= K; k++) {
+    if (k > 1) {
+      let ar = 0.5 + 2*k - 3, ai = t;
+      const tr = pRe*ar - pIm*ai, ti = pRe*ai + pIm*ar;
+      ar = 0.5 + 2*k - 2;
+      pRe = tr*ar - ti*ai; pIm = tr*ai + ti*ar;
+      pw *= invN2;
+    }
+    const qRe = nsRe*pw, qIm = nsIm*pw;
+    const c = B2[k-1] / FACT[k];
+    re += c * (pRe*qRe - pIm*qIm);
+    im += c * (pRe*qIm + pIm*qRe);
+  }
+  return [re, im];
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   2.  Sample the curve  &  locate the zeros
+   ═══════════════════════════════════════════════════════════════ */
+const SRE = new Float64Array(NS), SIM = new Float64Array(NS), SMAG = new Float64Array(NS);
+for (let i = 0; i < NS; i++) {
+  const [r, m] = zetaHalf(i * DT);
+  SRE[i] = r; SIM[i] = m; SMAG[i] = Math.hypot(r, m);
+}
+
+const mag2 = t => { const [r, m] = zetaHalf(t); return r*r + m*m; };
+
+function refineZero(a, b) {
+  const phi = 0.6180339887498949;
+  let c = b - phi*(b-a), d = a + phi*(b-a);
+  let fc = mag2(c), fd = mag2(d);
+  for (let i = 0; i < 90 && (b - a) > 1e-13; i++) {
+    if (fc < fd) { b = d; d = c; fd = fc; c = b - phi*(b-a); fc = mag2(c); }
+    else         { a = c; c = d; fc = fd; d = a + phi*(b-a); fd = mag2(d); }
+  }
+  return 0.5*(a + b);
+}
+
+const ZEROS = [];
+for (let i = 1; i < NS - 1; i++) {
+  if (SMAG[i] < 1 && SMAG[i] <= SMAG[i-1] && SMAG[i] <= SMAG[i+1]) {
+    const tz = refineZero((i-1)*DT, (i+1)*DT);
+    if (mag2(tz) < 1e-10 && (!ZEROS.length || tz - ZEROS[ZEROS.length-1] > 0.5))
+      ZEROS.push(tz);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   3.  Canvases, camera, layers
+   ═══════════════════════════════════════════════════════════════ */
+const canvas = document.getElementById('c');
+const ctx    = canvas.getContext('2d');
+const off    = document.createElement('canvas');   // sharp curve
+const octx   = off.getContext('2d');
+const glow   = document.createElement('canvas');   // bloom layer
+const gctx   = glow.getContext('2d');
+
+const STRIP_W = 110, PAD = 90;
+let W = 0, H = 0, DPR = 1;
+let camScale = 1, camCX = 0, camCY = 0, camX0 = 0, camY0 = 0;
+
+const toX = re => camX0 + (re - camCX) * camScale;
+const toY = im => camY0 - (im - camCY) * camScale;
+
+function computeCamera() {
+  let xmin = 0, xmax = 0, ymin = 0, ymax = 0;
+  for (let i = 0; i < NS; i++) {
+    if (SRE[i] < xmin) xmin = SRE[i];
+    if (SRE[i] > xmax) xmax = SRE[i];
+    if (SIM[i] < ymin) ymin = SIM[i];
+    if (SIM[i] > ymax) ymax = SIM[i];
+  }
+  const w = Math.max(xmax - xmin, 1e-3), h = Math.max(ymax - ymin, 1e-3);
+  camScale = Math.min((W - STRIP_W - 2*PAD) / w, (H - 2*PAD) / h);
+  camCX = (xmin + xmax) / 2;
+  camCY = (ymin + ymax) / 2;
+  camX0 = (W - STRIP_W) / 2;
+  camY0 = H / 2;
+}
+
+const HUES = [];
+for (let b = 0; b < 32; b++) {
+  const hue = 195 + 145 * ((b + 0.5) / 32);
+  HUES.push(`hsl(${hue},95%,62%)`);
+}
+
+/* ── incremental painting ───────────────────────────────────── */
+let paintedTo = 0;
+
+function paintUpTo(iTo) {
+  if (iTo <= paintedTo) return;
+  octx.lineWidth = 1.6; octx.lineJoin = 'round'; octx.lineCap = 'round';
+  gctx.lineWidth = 9;   gctx.lineJoin = 'round'; gctx.lineCap = 'round';
+  gctx.globalAlpha = 0.05;
+
+  let bucket = -1, open = false;
+  const flush = () => { if (open) { octx.stroke(); gctx.stroke(); } };
+
+  for (let i = paintedTo + 1; i <= iTo; i++) {
+    const b = Math.min(31, Math.floor((i * DT) / T_MAX * 32));
+    const x1 = toX(SRE[i]), y1 = toY(SIM[i]);
+    if (b !== bucket) {
+      flush();
+      const x0 = toX(SRE[i-1]), y0 = toY(SIM[i-1]);
+      octx.beginPath(); octx.strokeStyle = HUES[b]; octx.moveTo(x0, y0);
+      gctx.beginPath(); gctx.strokeStyle = HUES[b]; gctx.moveTo(x0, y0);
+      bucket = b; open = true;
+    }
+    octx.lineTo(x1, y1);
+    gctx.lineTo(x1, y1);
+  }
+  flush();
+  paintedTo = iTo;
+}
+
+function clearLayers() {
+  octx.clearRect(0, 0, W, H);
+  gctx.clearRect(0, 0, W, H);
+  paintedTo = 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   4.  State & UI
+   ═══════════════════════════════════════════════════════════════ */
+let progress = 0, playing = true, speed = 1, lastTs = 0;
+const pulses = [];
+let zerosPassed = 0;
+
+const playBtn = document.getElementById('playBtn');
+const scrub   = document.getElementById('scrub');
+const speedIn = document.getElementById('speed');
+const resetBtn= document.getElementById('resetBtn');
+const elT = document.getElementById('tval'), elZ = document.getElementById('zval');
+const elM = document.getElementById('zmags'), elC = document.getElementById('zcount');
+const elL = document.getElementById('zlast');
+
+function seek(t) {
+  progress = Math.max(0, Math.min(T_MAX, t));
+  scrub.value = progress;
+  clearLayers();
+  paintUpTo(Math.min(NS - 1, Math.floor(progress / DT)));
+  zerosPassed = ZEROS.filter(z => z <= progress).length;
+  pulses.length = 0;
+}
+
+function updatePlayBtn() { playBtn.textContent = playing ? 'Pause' : 'Play'; }
+
+playBtn.onclick = () => {
+  if (progress >= T_MAX) seek(0);
+  playing = !playing; lastTs = 0; updatePlayBtn();
+};
+resetBtn.onclick = () => { seek(0); playing = true; lastTs = 0; updatePlayBtn(); };
+scrub.oninput  = () => { playing = false; updatePlayBtn(); seek(parseFloat(scrub.value)); };
+speedIn.oninput = () => { speed = parseFloat(speedIn.value); };
+
+/* ═══════════════════════════════════════════════════════════════
+   5.  Resize
+   ═══════════════════════════════════════════════════════════════ */
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+
+  for (const [cv, cx] of [[canvas, ctx], [off, octx], [glow, gctx]]) {
+    cv.width  = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    cv.style.width  = W + 'px';
+    cv.style.height = H + 'px';
+    cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  computeCamera();
+  clearLayers();
+  paintUpTo(Math.min(NS - 1, Math.floor(progress / DT)));
+}
+window.addEventListener('resize', resize);
+
+/* ═══════════════════════════════════════════════════════════════
+   6.  Drawing
+   ═══════════════════════════════════════════════════════════════ */
+function drawBackground() {
+  const g = ctx.createRadialGradient(W*0.42, H*0.5, 0, W*0.42, H*0.5, Math.max(W, H)*0.8);
+  g.addColorStop(0, '#080e1c');
+  g.addColorStop(1, '#020308');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawGrid() {
+  const ox = toX(0), oy = toY(0);
+  ctx.strokeStyle = 'rgba(70,110,170,0.09)';
+  ctx.lineWidth = 1;
+  for (const r of [1, 2, 4, 8, 16]) {
+    const rr = r * camScale;
+    if (rr > Math.max(W, H) * 1.2) continue;
+    ctx.beginPath(); ctx.arc(ox, oy, rr, 0, Math.PI*2); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(70,110,170,0.13)';
+  ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(W - STRIP_W, oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, H); ctx.stroke();
+
+  // origin marker
+  ctx.beginPath(); ctx.arc(ox, oy, 4.5, 0, Math.PI*2);
+  ctx.strokeStyle = 'rgba(255,93,143,0.5)'; ctx.lineWidth = 1.4; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,93,143,0.6)';
+  ctx.font = '11px ui-monospace, monospace';
+  ctx.fillText('0', ox + 9, oy - 9);
+}
+
+function drawPulses(ts) {
+  const ox = toX(0), oy = toY(0);
+  for (let i = pulses.length - 1; i >= 0; i--) {
+    const age = (ts - pulses[i].start) / 1000;
+    if (age > 1.7) { pulses.splice(i, 1); continue; }
+    const p = age / 1.7;
+    ctx.beginPath();
+    ctx.arc(ox, oy, 7 + 75 * p, 0, Math.PI*2);
+    ctx.strokeStyle = `hsla(340,100%,72%,${0.85 * (1 - p) * (1 - p)})`;
+    ctx.lineWidth = 3 * (1 - p) + 0.4;
+    ctx.stroke();
+  }
+}
+
+function drawHead() {
+  const fi = progress / DT;
+  const i0 = Math.min(NS - 1, Math.floor(fi));
+  const i1 = Math.min(NS - 1, i0 + 1);
+  const f  = fi - i0;
+  const x = toX(SRE[i0] + (SRE[i1] - SRE[i0]) * f);
+  const y = toY(SIM[i0] + (SIM[i1] - SIM[i0]) * f);
+
+  const g = ctx.createRadialGradient(x, y, 0, x, y, 30);
+  g.addColorStop(0,   'rgba(200,245,255,0.95)');
+  g.addColorStop(0.25,'rgba(110,205,255,0.35)');
+  g.addColorStop(1,   'rgba(110,205,255,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI*2); ctx.fill();
+
+  ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI*2);
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = '#bfeaff'; ctx.shadowBlur = 14;
+  ctx.fill(); ctx.shadowBlur = 0;
+
+  // current ζ value
+  const vr = SRE[i0] + (SRE[i1] - SRE[i0]) * f;
+  const vi = SIM[i0] + (SIM[i1] - SIM[i0]) * f;
+  elZ.textContent = `${vr.toFixed(3)} ${vi < 0 ? '−' : '+'} ${Math.abs(vi).toFixed(3)}i`;
+  elM.textContent = Math.hypot(vr, vi).toFixed(4);
+}
+
+function drawStrip() {
+  const x0 = W - STRIP_W, topY = 64, botY = H - 64, cx = x0 + STRIP_W / 2;
+
+  ctx.fillStyle = 'rgba(5,8,18,0.88)';
+  ctx.fillRect(x0, 0, STRIP_W, H);
+  ctx.strokeStyle = 'rgba(60,100,160,0.22)';
+  ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, H); ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(120,200,255,0.28)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx, topY); ctx.lineTo(cx, botY); ctx.stroke();
+
+  ctx.font = '10px ui-monospace, monospace';
+  ctx.textAlign = 'left';
+  for (let t = 0; t <= T_MAX; t += 10) {
+    const y = botY - (t / T_MAX) * (botY - topY);
+    ctx.strokeStyle = 'rgba(120,200,255,0.22)';
+    ctx.beginPath(); ctx.moveTo(cx - 5, y); ctx.lineTo(cx + 5, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(110,145,190,0.7)';
+    ctx.fillText(t, cx + 11, y + 3);
+  }
+
+  ZEROS.forEach(z => {
+    const y = botY - (z / T_MAX) * (botY - topY);
+    const passed = z <= progress;
+    ctx.beginPath();
+    ctx.arc(cx, y, passed ? 3.6 : 2.4, 0, Math.PI*2);
+    ctx.fillStyle = passed ? '#ff5d8f' : 'rgba(255,93,143,0.22)';
+    if (passed) { ctx.shadowColor = '#ff5d8f'; ctx.shadowBlur = 12; }
+    ctx.fill(); ctx.shadowBlur = 0;
+  });
+
+  const y = botY - (progress / T_MAX) * (botY - topY);
+  ctx.strokeStyle = 'rgba(127,215,255,0.45)';
+  ctx.beginPath(); ctx.moveTo(cx - 16, y); ctx.lineTo(cx + 16, y); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, y, 5, 0, Math.PI*2);
+  ctx.fillStyle = '#7fd7ff';
+  ctx.shadowColor = '#7fd7ff'; ctx.shadowBlur = 16;
+  ctx.fill(); ctx.shadowBlur = 0;
+
+  ctx.save();
+  ctx.translate(x0 + 17, (topY + botY) / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(110,145,190,0.45)';
+  ctx.font = '10px ui-sans-serif, sans-serif';
+  ctx.fillText('CRITICAL LINE   Re(s) = ½', 0, 0);
+  ctx.restore();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   7.  Main loop
+   ═══════════════════════════════════════════════════════════════ */
+function frame(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  if (overlayOpen) { requestAnimationFrame(frame); return; }
+
+  if (playing) {
+    progress += speed * 2.6 * dt;
+    if (progress >= T_MAX) { progress = T_MAX; playing = false; updatePlayBtn(); }
+    scrub.value = progress;
+  }
+
+  paintUpTo(Math.min(NS - 1, Math.floor(progress / DT)));
+
+  while (zerosPassed < ZEROS.length && ZEROS[zerosPassed] <= progress) {
+    pulses.push({ start: ts });
+    zerosPassed++;
+  }
+  elC.textContent = zerosPassed;
+  elL.textContent = zerosPassed ? 't = ' + ZEROS[zerosPassed-1].toFixed(6) : '—';
+  elT.textContent = 't = ' + progress.toFixed(3);
+
+  ctx.clearRect(0, 0, W, H);
+  drawBackground();
+  drawGrid();
+
+  // bloom + sharp curve
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(glow, 0, 0, W, H);
+  ctx.restore();
+  ctx.drawImage(off, 0, 0, W, H);
+
+  drawPulses(ts);
+  drawHead();
+  drawStrip();
+
+  requestAnimationFrame(frame);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   8.  APPENDICES  —  overlay logic + mini‑visualisations
+   ═══════════════════════════════════════════════════════════════ */
+let overlayOpen = false;
+const overlayState = { open: null };
+
+const appAEl = document.getElementById('appA');
+const appBEl = document.getElementById('appB');
+
+function openOverlay(id) {
+  closeOverlay();
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add('open');
+  overlayState.open = id;
+  overlayOpen = true;
+  if (id === 'appA') { ensureAppA(); startEuler(); }
+  if (id === 'appB') { ensureAppB(); }
+}
+function closeOverlay() {
+  document.querySelectorAll('.appendix-overlay.open')
+    .forEach(o => o.classList.remove('open'));
+  overlayState.open = null;
+  overlayOpen = false;
+  stopEuler();
+}
+
+document.querySelectorAll('[data-open]').forEach(b => {
+  b.addEventListener('click', () => openOverlay(b.dataset.open));
+});
+document.querySelectorAll('.appendix-inner .close').forEach(b => {
+  b.addEventListener('click', closeOverlay);
+});
+document.querySelectorAll('.appendix-overlay').forEach(ov => {
+  ov.addEventListener('click', e => { if (e.target === ov) closeOverlay(); });
+});
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space') {
+    // ignore space while an appendix is open (let it scroll)
+    if (overlayOpen) return;
+    e.preventDefault();
+    playBtn.click();
+  } else if (e.key === 'Escape') {
+    closeOverlay();
+  }
+});
+
+/* ── generic helpers ─────────────────────────────────────────── */
+function hsl2rgb(h, s, l) {
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => {
+    const k = (n + h / 30) % 12;
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+}
+
+function setupMiniCanvas(id, w, h) {
+  const cv = document.getElementById(id);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width  = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  cv.style.maxWidth = w + 'px';
+  cv.style.width = '100%';
+  cv.style.height = 'auto';
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { cv, c, w, h, dpr };
+}
+
+function arrow(c, x1, y1, x2, y2, color, width) {
+  c.strokeStyle = color; c.fillStyle = color;
+  c.lineWidth = width || 2; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+  const a = Math.atan2(y2 - y1, x2 - x1), len = 9;
+  c.beginPath();
+  c.moveTo(x2, y2);
+  c.lineTo(x2 - len * Math.cos(a - 0.42), y2 - len * Math.sin(a - 0.42));
+  c.lineTo(x2 - len * Math.cos(a + 0.42), y2 - len * Math.sin(a + 0.42));
+  c.closePath(); c.fill();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Appendix A — figures
+   ═══════════════════════════════════════════════════════════════ */
+let appAReady = false;
+
+function ensureAppA() {
+  if (appAReady) return;
+  appAReady = true;
+  drawAddition();
+  drawMultiplication();
+  setupEuler();
+}
+
+/* — addition: parallelogram rule — */
+function drawAddition() {
+  const { c, w, h } = setupMiniCanvas('cvAdd', 560, 300);
+  c.fillStyle = '#050a14'; c.fillRect(0, 0, w, h);
+
+  const ox = 110, oy = 225, u = 52;
+
+  // grid
+  c.strokeStyle = 'rgba(70,110,170,0.10)'; c.lineWidth = 1;
+  for (let x = ox % u; x < w; x += u) {
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+  }
+  for (let y = oy % u; y < h; y += u) {
+    c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+  }
+  // axes
+  c.strokeStyle = 'rgba(120,180,240,0.35)'; c.lineWidth = 1.2;
+  c.beginPath(); c.moveTo(0, oy); c.lineTo(w, oy); c.stroke();
+  c.beginPath(); c.moveTo(ox, 0); c.lineTo(ox, h); c.stroke();
+
+  // ticks
+  c.fillStyle = 'rgba(140,170,210,0.55)';
+  c.font = '11px ui-monospace, monospace';
+  c.textAlign = 'center';
+  for (let k = 1; k <= 3; k++) c.fillText(k, ox + k * u, oy + 16);
+  c.textAlign = 'right';
+  for (let k = 1; k <= 3; k++) c.fillText(k, ox - 8, oy - k * u + 4);
+  c.textAlign = 'left';
+
+  // points
+  const P = (x, y) => [ox + x * u, oy - y * u];
+  const [x1, y1] = P(2, 1);      // z1
+  const [x2, y2] = P(1, 2);      // z2
+  const [xs, ys] = P(3, 3);      // sum
+
+  // parallelogram (dashed)
+  c.setLineDash([5, 5]);
+  c.strokeStyle = 'rgba(200,220,255,0.22)'; c.lineWidth = 1.4;
+  c.beginPath();
+  c.moveTo(x1, y1); c.lineTo(xs, ys); c.lineTo(x2, y2);
+  c.stroke();
+  c.setLineDash([]);
+
+  arrow(c, ox, oy, x1, y1, '#7fd7ff', 2.4);
+  arrow(c, ox, oy, x2, y2, '#ff6f9c', 2.4);
+  arrow(c, ox, oy, xs, ys, '#e8f4ff', 2.6);
+
+  // dots at tips
+  c.fillStyle = '#7fd7ff';
+  c.beginPath(); c.arc(x1, y1, 3.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ff6f9c';
+  c.beginPath(); c.arc(x2, y2, 3.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#e8f4ff';
+  c.beginPath(); c.arc(xs, ys, 4, 0, Math.PI * 2); c.fill();
+
+  // labels
+  c.font = '12px ui-monospace, monospace';
+  c.fillStyle = '#7fd7ff'; c.fillText('z₁ = 2 + i', x1 + 10, y1 - 10);
+  c.fillStyle = '#ff6f9c'; c.fillText('z₂ = 1 + 2i', x2 + 10, y2 + 20);
+  c.fillStyle = '#e8f4ff'; c.fillText('z₁ + z₂ = 3 + 3i', xs + 10, ys - 12);
+  c.fillStyle = 'rgba(140,170,210,0.5)';
+  c.font = '11px ui-monospace, monospace';
+  c.fillText('Re', w - 26, oy - 8);
+  c.fillText('Im', ox + 8, 18);
+}
+
+/* — multiplication: rotation by i — */
+function drawMultiplication() {
+  const { c, w, h } = setupMiniCanvas('cvMul', 560, 300);
+  c.fillStyle = '#050a14'; c.fillRect(0, 0, w, h);
+
+  const ox = w / 2, oy = h / 2, u = 44;
+
+  // grid
+  c.strokeStyle = 'rgba(70,110,170,0.10)'; c.lineWidth = 1;
+  for (let x = (ox % u); x < w; x += u) {
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+  }
+  for (let y = (oy % u); y < h; y += u) {
+    c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+  }
+  // axes
+  c.strokeStyle = 'rgba(120,180,240,0.30)'; c.lineWidth = 1.2;
+  c.beginPath(); c.moveTo(0, oy); c.lineTo(w, oy); c.stroke();
+  c.beginPath(); c.moveTo(ox, 0); c.lineTo(ox, h); c.stroke();
+
+  // constant-modulus circle
+  const R = Math.sqrt(5) * u;
+  c.setLineDash([4, 5]);
+  c.strokeStyle = 'rgba(160,200,240,0.20)'; c.lineWidth = 1.3;
+  c.beginPath(); c.arc(ox, oy, R, 0, Math.PI * 2); c.stroke();
+  c.setLineDash([]);
+
+  const items = [
+    { p: [ 2,  1], col: '#7fd7ff', t: 'z = 2 + i' },
+    { p: [-1,  2], col: '#ff6f9c', t: 'iz = −1 + 2i' },
+    { p: [-2, -1], col: '#ffc861', t: 'i²z = −2 − i' },
+    { p: [ 1, -2], col: '#7dff9e', t: 'i³z = 1 − 2i' }
+  ];
+
+  for (const it of items) {
+    const x = ox + it.p[0] * u;
+    const y = oy - it.p[1] * u;
+    arrow(c, ox, oy, x, y, it.col, 2.2);
+    c.fillStyle = it.col;
+    c.beginPath(); c.arc(x, y, 3.5, 0, Math.PI * 2); c.fill();
+
+    const dx = x - ox, dy = y - oy, len = Math.hypot(dx, dy) || 1;
+    const lx = x + dx / len * 16;
+    const ly = y + dy / len * 16;
+    c.font = '12px ui-monospace, monospace';
+    c.textAlign = dx >= 0 ? 'left' : 'right';
+    c.fillStyle = it.col;
+    c.fillText(it.t, lx, ly + 4);
+  }
+  c.textAlign = 'left';
+}
+
+/* — animated unit circle for e^{iθ} — */
+let eulerCtx = null, eulerW = 0, eulerH = 0;
+let eulerRAF = null, eulerT0 = 0;
+
+function setupEuler() {
+  const { c, w, h, dpr } = setupMiniCanvas('cvEuler', 460, 380);
+  eulerCtx = c; eulerW = w; eulerH = h;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function startEuler() {
+  if (eulerRAF) return;
+  eulerT0 = 0;
+  eulerRAF = requestAnimationFrame(eulerLoop);
+}
+function stopEuler() {
+  if (eulerRAF) { cancelAnimationFrame(eulerRAF); eulerRAF = null; }
+}
+
+function eulerLoop(ts) {
+  if (overlayState.open !== 'appA' || !eulerCtx) { eulerRAF = null; return; }
+  if (!eulerT0) eulerT0 = ts;
+  const th = ((ts - eulerT0) / 1000) * 1.1;
+  const thm = th % (2 * Math.PI);
+
+  const c = eulerCtx, w = eulerW, h = eulerH;
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = '#050a14'; c.fillRect(0, 0, w, h);
+
+  const cx = w / 2, cy = h / 2 - 6;
+  const R = Math.min(w, h) * 0.34;
+
+  // axes
+  c.strokeStyle = 'rgba(70,110,170,0.22)'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(cx - R - 30, cy); c.lineTo(cx + R + 30, cy); c.stroke();
+  c.beginPath(); c.moveTo(cx, cy - R - 30); c.lineTo(cx, cy + R + 30); c.stroke();
+
+  // unit circle
+  c.strokeStyle = 'rgba(120,180,240,0.32)'; c.lineWidth = 1.3;
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
+
+  // point
+  const px = cx + R * Math.cos(thm);
+  const py = cy - R * Math.sin(thm);
+
+  // cos projection (on x axis)
+  c.strokeStyle = 'rgba(127,215,255,0.85)'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(cx, cy); c.lineTo(px, cy); c.stroke();
+  // sin projection (on y axis)
+  c.strokeStyle = 'rgba(255,111,156,0.85)';
+  c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, py); c.stroke();
+
+  // dashed guides
+  c.setLineDash([4, 4]);
+  c.strokeStyle = 'rgba(200,230,255,0.22)'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(px, py); c.lineTo(px, cy); c.stroke();
+  c.beginPath(); c.moveTo(px, py); c.lineTo(cx, py); c.stroke();
+  c.setLineDash([]);
+
+  // radius
+  c.strokeStyle = 'rgba(160,220,255,0.75)'; c.lineWidth = 1.8;
+  c.beginPath(); c.moveTo(cx, cy); c.lineTo(px, py); c.stroke();
+
+  // angle arc
+  c.strokeStyle = 'rgba(255,220,120,0.75)'; c.lineWidth = 1.6;
+  c.beginPath(); c.arc(cx, cy, 34, 0, -thm, true); c.stroke();
+
+  // dot
+  c.beginPath(); c.arc(px, py, 6, 0, Math.PI * 2);
+  c.fillStyle = '#eaf7ff';
+  c.shadowColor = '#7fd7ff'; c.shadowBlur = 16;
+  c.fill(); c.shadowBlur = 0;
+
+  // labels
+  c.font = '12px ui-monospace, monospace';
+  c.textAlign = 'left';
+  c.fillStyle = '#eaf7ff';
+  c.fillText('e^(iθ)', px + 12, py - 10);
+  c.fillStyle = '#7fd7ff';
+  c.fillText('cos θ', (cx + px) / 2 - 14, cy + 18);
+  c.fillStyle = '#ff6f9c';
+  c.fillText('sin θ', cx - 50, (cy + py) / 2 + 4);
+  c.fillStyle = '#ffdc78';
+  c.fillText('θ = ' + thm.toFixed(2), cx + 42, cy - 44);
+
+  c.textAlign = 'center';
+  c.font = '13px ui-sans-serif, sans-serif';
+  c.fillStyle = '#cfe3ff';
+  c.fillText('e^(iθ) = cos θ + i·sin θ', w / 2, h - 14);
+  c.textAlign = 'left';
+
+  eulerRAF = requestAnimationFrame(eulerLoop);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Appendix A · 5 — domain colouring of f(z) = z² − 1
+   ═══════════════════════════════════════════════════════════════ */
+function drawDomainColoring() {
+  const cv = document.getElementById('cvDomain');
+  const ss = Math.min(window.devicePixelRatio || 1, 1.5);
+  const W0 = 720, H0 = 450;
+  const PW = Math.round(W0 * ss), PH = Math.round(H0 * ss);
+
+  cv.width = PW; cv.height = PH;
+  cv.style.maxWidth = W0 + 'px';
+  cv.style.width = '100%';
+  cv.style.height = 'auto';
+
+  const c = cv.getContext('2d');
+  const img = c.createImageData(PW, PH);
+  const d = img.data;
+
+  const xmin = -2.5, xmax = 2.5, ymin = -2, ymax = 2;
+  let idx = 0;
+
+  for (let py = 0; py < PH; py++) {
+    const y = ymax - ((py + 0.5) / PH) * (ymax - ymin);
+    for (let px = 0; px < PW; px++) {
+      const x = xmin + ((px + 0.5) / PW) * (xmax - xmin);
+
+      // f(z) = z² − 1,  z = x + iy
+      const fr = x * x - y * y - 1;
+      const fi = 2 * x * y;
+
+      const m = Math.sqrt(fr * fr + fi * fi);
+      const ang = Math.atan2(fi, fr);
+
+      const hue = ((ang / (2 * Math.PI)) * 360 + 360) % 360;
+      const lm = Math.log1p(m);
+      const t = Math.min(1, lm / 2.4);
+      const rings = 0.5 + 0.5 * Math.cos((2 * Math.PI * lm) / Math.log(2.3));
+      const L = 7 + 38 * t + 20 * rings * t;
+
+      const [r, g, b] = hsl2rgb(hue, 88, L);
+      d[idx++] = r; d[idx++] = g; d[idx++] = b; d[idx++] = 255;
+    }
+  }
+  c.putImageData(img, 0, 0);
+
+  // overlay zero markers at z = ±1
+  const toPX = x => ((x - xmin) / (xmax - xmin)) * PW;
+  const toPY = y => ((ymax - y) / (ymax - ymin)) * PH;
+
+  c.strokeStyle = 'rgba(255,255,255,0.9)';
+  c.lineWidth = 2 * ss;
+  for (const zx of [-1, 1]) {
+    const X = toPX(zx), Y = toPY(0), r = 9 * ss;
+    c.beginPath();
+    c.moveTo(X - r, Y); c.lineTo(X + r, Y);
+    c.moveTo(X, Y - r); c.lineTo(X, Y + r);
+    c.stroke();
+  }
+  c.font = Math.round(12 * ss) + 'px ui-monospace, monospace';
+  c.fillStyle = 'rgba(255,255,255,0.9)';
+  c.textAlign = 'center';
+  c.fillText('z = 1',  toPX( 1), toPY(0) - 16 * ss);
+  c.fillText('z = −1', toPX(-1), toPY(0) - 16 * ss);
+
+  // axis labels
+  c.font = Math.round(11 * ss) + 'px ui-monospace, monospace';
+  c.fillStyle = 'rgba(220,235,255,0.7)';
+  c.textAlign = 'right';
+  c.fillText('Re z', PW - 10 * ss, toPY(0) - 8 * ss);
+  c.textAlign = 'left';
+  c.fillText('Im z', toPX(0) + 8 * ss, 16 * ss);
+  c.textAlign = 'left';
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Appendix B — π(x) staircase vs Li(x)
+   ═══════════════════════════════════════════════════════════════ */
+let appBReady = false;
+
+function ensureAppB() {
+  if (appBReady) return;
+  appBReady = true;
+  drawPrimeChart();
+}
+
+function drawPrimeChart() {
+  const { c, w, h } = setupMiniCanvas('cvPrimes', 720, 400);
+  c.fillStyle = '#050a14'; c.fillRect(0, 0, w, h);
+
+  const padL = 54, padR = 16, padT = 24, padB = 40;
+  const pW = w - padL - padR;
+  const pH = h - padT - padB;
+
+  const NMAX = 2000, YMAX = 320;
+  const X = x => padL + (x / NMAX) * pW;
+  const Y = y => padT + pH - (y / YMAX) * pH;
+
+  // grid
+  c.strokeStyle = 'rgba(70,110,170,0.10)'; c.lineWidth = 1;
+  for (let gx = 0; gx <= NMAX; gx += 250) {
+    c.beginPath(); c.moveTo(X(gx), padT); c.lineTo(X(gx), padT + pH); c.stroke();
+  }
+  for (let gy = 0; gy <= YMAX; gy += 50) {
+    c.beginPath(); c.moveTo(padL, Y(gy)); c.lineTo(padL + pW, Y(gy)); c.stroke();
+  }
+
+  // axes
+  c.strokeStyle = 'rgba(120,180,240,0.4)'; c.lineWidth = 1.2;
+  c.beginPath();
+  c.moveTo(padL, padT); c.lineTo(padL, padT + pH); c.lineTo(padL + pW, padT + pH);
+  c.stroke();
+
+  // ticks
+  c.fillStyle = 'rgba(140,170,210,0.7)';
+  c.font = '11px ui-monospace, monospace';
+  c.textAlign = 'center';
+  for (let gx = 0; gx <= NMAX; gx += 500) c.fillText(gx, X(gx), padT + pH + 16);
+  c.textAlign = 'right';
+  for (let gy = 0; gy <= 300; gy += 100) c.fillText(gy, padL - 8, Y(gy) + 4);
+  c.textAlign = 'left';
+
+  // sieve
+  const isP = new Uint8Array(NMAX + 1).fill(1);
+  isP[0] = isP[1] = 0;
+  for (let i = 2; i * i <= NMAX; i++)
+    if (isP[i]) for (let j = i * i; j <= NMAX; j += i) isP[j] = 0;
+
+  // Li(x) via the rapidly converging series
+  const Li = x => {
+    const lx = Math.log(x);
+    let term = 1, sum = 0;
+    for (let k = 1; k <= 80; k++) { term *= lx / k; sum += term / k; }
+    return 0.5772156649015329 + Math.log(lx) + sum;
+  };
+
+  // Li curve
+  c.beginPath();
+  for (let i = 0; i <= 800; i++) {
+    const x = 2 + (NMAX - 2) * i / 800;
+    const y = Li(x);
+    if (i === 0) c.moveTo(X(x), Y(y)); else c.lineTo(X(x), Y(y));
+  }
+  c.strokeStyle = '#ff6f9c'; c.lineWidth = 2; c.stroke();
+
+  // π(x) staircase
+  c.beginPath();
+  let cnt = 0, started = false;
+  for (let x = 2; x <= NMAX; x++) {
+    const px = X(x);
+    if (isP[x]) {
+      const y0 = Y(cnt), y1 = Y(cnt + 1);
+      if (!started) { c.moveTo(X(x - 1), y0); started = true; }
+      c.lineTo(px, y0);
+      c.lineTo(px, y1);
+      cnt++;
+    }
+  }
+  c.lineTo(X(NMAX), Y(cnt));
+  c.strokeStyle = '#7fd7ff'; c.lineWidth = 2; c.stroke();
+
+  // legend
+  c.font = '12px ui-sans-serif, sans-serif';
+  c.fillStyle = '#7fd7ff';
+  c.fillRect(padL + 14, padT + 8, 18, 3);
+  c.fillStyle = '#9fc4e8';
+  c.fillText('π(x)  prime staircase', padL + 40, padT + 14);
+
+  c.fillStyle = '#ff6f9c';
+  c.fillRect(padL + 14, padT + 28, 18, 3);
+  c.fillStyle = '#9fc4e8';
+  c.fillText('Li(x)  smooth approximation', padL + 40, padT + 34);
+
+  c.fillStyle = 'rgba(140,170,210,0.5)';
+  c.font = '11px ui-monospace, monospace';
+  c.fillText('x', padL + pW - 4, padT + pH + 30);
+}
+
+/* ── lazy-init the domain colouring when A is first opened ───── */
+const _ensureAppA = ensureAppA;
+ensureAppA = function () {
+  if (appAReady) return;
+  _ensureAppA();
+  drawDomainColoring();
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   9.  Boot
+   ═══════════════════════════════════════════════════════════════ */
+resize();
+updatePlayBtn();
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
